@@ -12,8 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import llm
 from .config import BANNER, CORS_ORIGINS, DEMO_MODE, SERVICE_NAME, VERSION
 from .db import connect, get_setting, init_db
-from .routers import (audit, auth, cases, complaints, domains, graph, monitoring, notices,
-                      settings, verifications)
+from .routers import (audit, auth, cases, complaints, domains, exports, graph, monitoring,
+                      notices, settings, verifications)
 
 
 @asynccontextmanager
@@ -29,10 +29,11 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 for module in (auth, complaints, cases, domains, graph, notices, monitoring, audit, settings,
-               verifications):
+               verifications, exports):
     app.include_router(module.router, prefix="/api")
 
 

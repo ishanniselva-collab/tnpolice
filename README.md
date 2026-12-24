@@ -1,6 +1,6 @@
-# Cyber Patrolling Workbench - backend
+# Cyber Patrolling Workbench
 
-FastAPI + SQLite service behind the React mock. Everything runs on the local
+React front end plus the FastAPI + SQLite service behind it. Everything runs on the local
 machine: one SQLite file, no cloud, no external API, and no network call at
 runtime. The local language model (Ollama on `http://localhost:11434`) is
 optional and is never required for the app to start or answer.
@@ -17,14 +17,17 @@ Xcode command line tools, install Python from the python.org macOS installer
 
 Two terminals.
 
-    # terminal 1 - backend
-    cd backend
-    python3 -m venv .venv && source .venv/bin/activate
+Both terminals start in the same folder, the project root (where `index.html`
+and `app/` sit side by side).
+
+    # terminal 1 - backend, keep this one running
+    python3 -m venv .venv
+    source .venv/bin/activate
     pip install -r requirements.txt
     python seed.py
     uvicorn app.main:app --reload --port 8000
 
-    # terminal 2 - frontend (the React app in this repo)
+    # terminal 2 - front end
     npm install
     npm run dev
 
@@ -49,6 +52,8 @@ bearer token; every other endpoint needs `Authorization: Bearer <token>`.
 | Action | officer | admin |
 |---|---|---|
 | complaints, cases, domains, graph, notices, monitoring, alerts | yes | **403** |
+| export cases, domains, alerts | yes | **403** |
+| create, merge, split a case | yes | **403** |
 | POST /api/verifications | yes | **403** |
 | POST /api/notices/{domain}/generate | yes | **403** |
 | GET /api/settings | yes | yes |
@@ -70,6 +75,9 @@ any `UPDATE` or `DELETE` on the table.
     GET  /api/complaints/{id}               complaint + indicators
     GET  /api/cases
     GET  /api/cases/{id}                    shared key, members, combined indicators
+    POST /api/cases                         {"shared_key","key_type","risk_level","complaint_ids"}
+    POST /api/cases/{id}/merge              {"case_id"} - moves that case's complaints in
+    POST /api/cases/{id}/split              {"complaint_id"} - moves one complaint out
     GET  /api/domains
     GET  /api/domains/{domain}              intel, blacklist, payments, red flags, score,
                                             classification, evidence, monitoring, alerts
@@ -80,6 +88,9 @@ any `UPDATE` or `DELETE` on the table.
     GET  /api/alerts
     GET  /api/audit                         limit, action, actor
     GET  /api/audit/export                  CSV, admin only
+    GET  /api/export/cases                  ?format=csv or ?format=xlsx
+    GET  /api/export/domains                ?format=csv or ?format=xlsx
+    GET  /api/export/alerts                 ?format=csv or ?format=xlsx
     GET  /api/settings
     PUT  /api/settings                      weights, risk_bands, blacklist_sources, demo_mode
     POST /api/verifications                 accept | reject | modify | further_examination |
@@ -122,26 +133,37 @@ MEDIUM 30-55, HIGH 55-80, CRITICAL 80-100). This is the same formula the
 front-end mock uses, so the numbers match. An admin can change the four category
 weights in `PUT /api/settings` and every domain score is recomputed.
 
-## Wiring the front end
+## The front end is wired to this service
 
-The React app still reads `src/data.js`. To point it at this service, sign in
-once with `POST /api/login`, keep the returned token, and send it as
-`Authorization: Bearer <token>` on every other call. The shapes are the same
-fields the screens already use:
+`src/api.js` is the only place that talks to the API. Base URL
+`http://127.0.0.1:8000`; `POST /api/login` keeps the bearer token in the module
+and every other call sends `Authorization: Bearer <token>`. One function per
+endpoint: `login`, `complaints`, `complaint`, `cases`, `case`, `domains`,
+`domain`, `graph`, `notices`, `monitoring`, `alerts`, `audit`, `settings`,
+`verify`, plus `generateNotice`, `createCase`, `mergeCase`, `splitCase`,
+`exportTable` and `exportAudit`.
 
-- Domains list -> `GET /api/domains` (`domain`, `status`, `registered_on`,
-  `hosting`, `risk_level`, `red_flag_count`, `applicable_criteria`).
-- Domain detail -> `GET /api/domains/{domain}` (`domain_intel`,
-  `blacklist_entries`, `payment_findings`, `red_flags` grouped by category,
-  `score`, `classification`, `evidence`, `monitoring`, `alerts`).
-- Cases -> `GET /api/cases` and `GET /api/cases/{id}`.
-- Complaints -> `GET /api/complaints` and `GET /api/complaints/{id}`; the id
-  contains slashes, so URL-encode it (`NCRP%2F2026%2F2412%2F88000`) or let the
-  client library do it.
-- Graph -> `GET /api/graph` (`nodes`, `edges`, `cluster`).
-- Notices, monitoring, alerts, settings, audit -> the endpoints above.
+What the screens do now:
 
-CORS is already open for `http://localhost:5173`.
+- Every screen reads the API. Loading and error states are per screen, a 401
+  sends you back to the login form, and a 403 shows the existing role-blocked
+  screen.
+- Complaint ids contain slashes, so they are URL-encoded.
+- If the API is unreachable, a "BACKEND NOT RUNNING" banner appears and the
+  screens fall back to `src/data.js`, so a demo never shows a blank screen.
+  `src/data.js` is still in the repo for exactly that.
+- Export buttons download the real file (CSV or XLSX) through the API with the
+  token attached. A plain link cannot send the header, so the file is fetched
+  as a blob and saved by the browser.
+- New case, merge and split call the API and refresh the list. Accept, Modify
+  and Reject on a domain post to `/api/verifications` and the screen shows the
+  saved state. DOCX and PDF on a notice call
+  `POST /api/notices/{domain}/generate`; the button is only enabled once an
+  officer has verified the category, and a 409 is shown in the UI.
+- Settings weights are editable and Save writes them with `PUT /api/settings`,
+  which recomputes every domain score.
+
+The XLSX export needs `openpyxl`, which is in `requirements.txt`.
 
 ## Where the demo data came from
 

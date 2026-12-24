@@ -1,28 +1,365 @@
-import React, { useState, useMemo, useEffect } from 'react'
-import { complaints, cases, domains, stats, flagSets, catOf } from './data.js'
+import React, { useState, useEffect, useMemo, useRef, useContext, createContext } from 'react'
+import {
+  complaints as demoComplaints,
+  cases as demoCases,
+  domains as demoDomains,
+  stats as demoStats
+} from './data.js'
+import api from './api.js'
 
+// The two seeded accounts, kept only so a demo can still sign in when the
+// backend is not running. When it is running, POST /api/login decides.
 const USERS = [
-  { email:'officer@demo.in', password:'demo1234', name:'R. Priya', role:'OFFICER' },
-  { email:'admin@demo.in', password:'demo1234', name:'K. Anand', role:'ADMIN' }
+  { email: 'officer@demo.in', password: 'demo1234', name: 'R. Priya', role: 'OFFICER' },
+  { email: 'admin@demo.in', password: 'demo1234', name: 'K. Anand', role: 'ADMIN' }
 ]
 
 const NAV = [
-  ['inbox','Upload','\u2191'],
-  ['complaints','Complaints','\u2630'],
-  ['cases','Cases','\u25A4'],
-  ['domains','Domains','\u25CE'],
-  ['graph','Graph','\u2726'],
-  ['notices','Notices','\u2709'],
-  ['monitoring','Monitoring','\u25F0'],
-  ['settings','Settings','\u2699']
+  ['inbox', 'Upload', '↑'],
+  ['complaints', 'Complaints', '☰'],
+  ['cases', 'Cases', '▤'],
+  ['domains', 'Domains', '◎'],
+  ['graph', 'Graph', '✦'],
+  ['notices', 'Notices', '✉'],
+  ['monitoring', 'Monitoring', '◰'],
+  ['settings', 'Settings', '⚙']
 ]
 
-function Chip({level}){
-  const l = (level||'').toLowerCase()
+const CASE_ROUTES = ['inbox', 'complaints', 'cases', 'domains', 'graph', 'notices', 'monitoring']
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function fmtStamp(value, upper) {
+  if (!value) return ''
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/)
+  if (!match) return String(value)
+  const month = MONTHS[Number(match[2]) - 1] || match[2]
+  const stamp = `${Number(match[3])} ${month} ${match[1]}, ${match[4]}:${match[5]} IST`
+  return upper ? stamp.toUpperCase() : stamp
+}
+
+function shortHash(value) {
+  if (!value) return ''
+  const text = String(value)
+  return text.length > 10 ? `${text.slice(0, 4)}…${text.slice(-4)}` : text
+}
+
+function listOf(value) {
+  return Array.isArray(value) ? value : []
+}
+
+// The API wraps each list in {count, <key>}; the demo fallbacks return a bare
+// array. This reads either shape.
+function rowsOf(payload, key) {
+  if (Array.isArray(payload)) return payload
+  if (payload && Array.isArray(payload[key])) return payload[key]
+  return []
+}
+
+// ---------------------------------------------------------------- demo views
+// Only used when the API cannot be reached, so a demo never shows a blank
+// screen. Same fields the API returns, so one renderer serves both.
+
+const demoCasesList = () => demoCases.map(c => ({
+  id: c.id, shared_key: c.key, key_type: c.type, risk_level: c.level,
+  complaint_count: c.complaints, indicator_count: c.indicators,
+  distinct_indicator_count: c.indicators, last_complaint: c.last, note: c.note,
+  opened_at: '', opened_by: 'not available', domains: c.domains || []
+}))
+
+const demoCaseDetail = id => {
+  const all = demoCasesList()
+  const found = all.find(c => c.id === id) || all[0]
+  const members = demoComplaints
+    .filter(c => (found.domains || []).includes(c.domain))
+    .slice(0, found.complaint_count)
+    .map(c => ({
+      id: c.id, district: c.district, received_date: c.date, crime_info: c.text,
+      indicator_count: c.indicators, status: c.status
+    }))
+  return { ...found, members }
+}
+
+const demoComplaintsList = () => demoComplaints.map(c => ({
+  id: c.id, district: c.district, received_date: c.date, crime_info: c.text,
+  indicator_count: c.indicators, status: c.status, domain: c.domain, category: c.category
+}))
+
+const demoComplaintDetail = id => {
+  const all = demoComplaintsList()
+  const found = all.find(c => c.id === id) || all[0]
+  return {
+    ...found,
+    case_id: 'not available',
+    indicators: [{ id: 1, type: 'Domain', normalised_value: found.domain }]
+  }
+}
+
+const demoDomainsList = () => demoDomains.map(d => ({
+  domain: d.domain, status: d.status, registered_on: d.reg, hosting: d.hosting,
+  resolved_ip: d.ip, nameserver: d.ns, red_flag_count: d.firedCount,
+  applicable_criteria: d.applicable, risk_percentage: d.pct, risk_level: d.risk,
+  case_id: 'not available'
+}))
+
+const demoDomainDetail = name => {
+  const d = demoDomains.find(x => x.domain === name) || demoDomains[0]
+  const groups = [
+    ['Domain & infrastructure', 'domain'],
+    ['Website content', 'content'],
+    ['Payment', 'payment'],
+    ['Intelligence correlation', 'intel']
+  ].map(([title, key]) => [title, d.flags.filter(f => f.cat === key).map(f => ({
+    label: f.label, fired: f.fired, weight: f.weight, snippet: null, source: null
+  }))])
+  return {
+    domain: d.domain, status: d.status, registered_on: d.reg, last_seen: '',
+    case_id: 'not available',
+    evidence: {
+      requested_url: `http://${d.domain}/pay`, final_url: `https://${d.domain}/pay/step2`,
+      http_status: 200, redirect_count: 1, page_title: 'Online Bill Payment',
+      payment_page: 'yes', login_page: 'no', screenshot_sha256: ''
+    },
+    payModes: d.payModes,
+    payment: {
+      gateway: 'Not identified', beneficiary_visible: 'No', anonymous_transfer: 'Yes',
+      suspicious_payment: 'Yes', unauthorised_gateway: 'Requires verification',
+      action_recommended: 'Notice'
+    },
+    groups, firedCount: d.firedCount, applicable: d.applicable, pct: d.pct, risk: d.risk,
+    classification: {
+      primary: { id: null, category: 'Fake government website', confidence: 0.86 },
+      alternatives: [{ id: null, category: 'Fake electricity bill payment', confidence: 0.72 }],
+      status: 'not available'
+    },
+    verification: null, notice: null
+  }
+}
+
+const demoGraph = () => {
+  const nodes = []
+  const edges = []
+  const seen = new Set()
+  const add = node => { if (!seen.has(node.id)) { seen.add(node.id); nodes.push(node) } }
+  demoDomains.forEach(d => {
+    add({ id: d.domain, label: d.domain, type: 'domain' })
+    add({ id: d.ip, label: d.ip, type: 'ip' })
+    edges.push({ source: d.domain, target: d.ip, type: 'shared_hosting' })
+  })
+  const counts = {
+    domains: nodes.filter(n => n.type === 'domain').length,
+    ips: nodes.filter(n => n.type === 'ip').length,
+    payment_identifiers: 0,
+    complaints: 0
+  }
+  return { nodes, edges, counts, cluster: null }
+}
+
+const demoNotices = () => demoDomains.map(d => {
+  const verified = d.status === 'Previously Reported' || d.status === 'Blacklisted'
+  const body = verified
+    ? 'Draft notice under Section 79(3)(b), Information Technology Act\n\n'
+      + `To the Designated Officer, ${d.domain}.\n\n`
+      + 'This office has verified that the URL is being used to impersonate a government utility '
+      + 'payment portal and to collect payments to a personal UPI identifier.\n\n'
+      + 'You are requested to disable access to the said URL. Category: fake government website.'
+    : ''
+  return {
+    id: d.domain, domain: d.domain,
+    category: verified ? 'Fake government website' : 'not available',
+    status: verified ? 'ready' : 'blocked',
+    verified,
+    evidence: { files: 4, hashes: 2, references: [] },
+    body, created_at: '', generated_by: ''
+  }
+})
+
+const demoMonitoring = () => demoDomains.slice(0, 5).map((d, i) => ({
+  domain: d.domain, last_check: '2026-12-24 06:00', next_check: '2026-12-25 06:00',
+  changed_fields: i === 0 ? ['Resolved IP', 'Certificate'] : i === 2 ? ['Payment identifier'] : [],
+  alert: i === 0 || i === 2, checked_by: 'system'
+}))
+
+const demoAlerts = () => [
+  {
+    id: 1, domain: 'tneb-onlinebillpay.in', field: 'Resolved IP', was: '103.87.42.19',
+    now: '185.42.9.77', at: '2026-12-24 06:00', acknowledged: false
+  },
+  {
+    id: 2, domain: 'ebbill-tn-online.in', field: 'Payment identifier', was: 'tnebpay@ybl',
+    now: 'ebpay@axl', at: '2026-12-24 06:00', acknowledged: false
+  }
+]
+
+const demoSettings = () => ({
+  demo_mode: true,
+  banner: 'Decision-support only. AI outputs are recommendations and need human verification.',
+  weights: { domain: 8, content: 5, payment: 7, intel: 6 },
+  risk_bands: [
+    { band: 'LOW', from: 0, to: 30 }, { band: 'MEDIUM', from: 30, to: 55 },
+    { band: 'HIGH', from: 55, to: 80 }, { band: 'CRITICAL', from: 80, to: 100 }
+  ],
+  blacklist_sources: [
+    { source: 'Internal NCRP history', type: 'Internal', last_synced: '2026-12-24 06:00' },
+    { source: 'Cyber Crime Wing blocklist', type: 'Authorised', last_synced: '2026-12-24 06:00' },
+    { source: 'Local threat feed (demo)', type: 'Authorised', last_synced: '2026-12-23 18:00' }
+  ],
+  model: { name: demoStats.model, reachable: false, status: 'not running · rules-based fallback active' },
+  updated_at: null
+})
+
+const demoAudit = () => [
+  ['2026-12-24 18:12', 'R. Priya', 'Opened case', 'CASE-2026-0142'],
+  ['2026-12-24 18:14', 'R. Priya', 'Parsed file', 'ncrp_daily_2026-12-24.xlsx'],
+  ['2026-12-24 18:42', 'system', 'Captured evidence', 'tneb-onlinebillpay.in'],
+  ['2026-12-24 18:44', 'system', 'Scored domain', 'tneb-onlinebillpay.in · 70%'],
+  ['2026-12-24 18:51', 'R. Priya', 'Verified classification', 'Fake government website'],
+  ['2026-12-24 18:53', 'R. Priya', 'Generated notice', 'tneb-onlinebillpay.in'],
+  ['2026-12-24 19:02', 'K. Anand', 'Edited weights', 'payment 7 → 8'],
+  ['2026-12-24 19:03', 'K. Anand', 'Blocked action', 'attempted to open case · 403']
+].map(([ts, actor, action, entity]) => ({ ts, actor, action, entity, role: '', detail: '', outcome: '' }))
+
+// ---------------------------------------------------------------- API views
+
+function viewDomainDetail(payload) {
+  const groups = Object.entries(payload.red_flags || {}).map(([key, flags]) => [
+    (payload.red_flag_categories || {})[key] || key,
+    listOf(flags).map(f => ({
+      label: f.label, fired: !!f.fired, weight: f.weight, snippet: f.snippet, source: f.source
+    }))
+  ])
+  const entries = listOf(payload.payment_findings && payload.payment_findings.entries)
+  const first = entries[0] || {}
+  const suspicious = listOf(payload.red_flags && payload.red_flags.payment).some(f => f.fired)
+  const totals = payload.red_flag_totals || {}
+  const score = payload.score || null
+  return {
+    domain: payload.domain,
+    status: payload.status,
+    registered_on: payload.registered_on,
+    last_seen: payload.last_seen,
+    case_id: payload.case ? payload.case.id : 'not available',
+    evidence: payload.evidence || null,
+    payModes: listOf(payload.payment_findings && payload.payment_findings.modes),
+    payment: {
+      gateway: first.gateway, beneficiary_visible: first.beneficiary_visible,
+      anonymous_transfer: first.anonymous_transfer,
+      suspicious_payment: suspicious ? 'Yes' : 'No',
+      unauthorised_gateway: first.unauthorised_gateway,
+      action_recommended: first.action_recommended
+    },
+    groups,
+    firedCount: totals.fired || 0,
+    applicable: totals.applicable || 0,
+    pct: score ? score.risk_percentage : 0,
+    risk: score ? score.risk_level : 'not available',
+    classification: payload.classification || { primary: null, alternatives: [], status: 'not available' },
+    verification: payload.verification || null,
+    notice: payload.notice || null
+  }
+}
+
+// ---------------------------------------------------------------- loading
+
+const NetContext = createContext(() => {})
+
+function useLoad(loader, deps, fallback) {
+  const net = useContext(NetContext)
+  const netRef = useRef(net)
+  netRef.current = net
+  const [tick, setTick] = useState(0)
+  const [state, setState] = useState({ data: null, loading: true, error: null })
+
+  useEffect(() => {
+    let alive = true
+    setState({ data: null, loading: true, error: null })
+    Promise.resolve()
+      .then(loader)
+      .then(
+        data => {
+          if (!alive) return
+          netRef.current(false)
+          setState({ data, loading: false, error: null })
+        },
+        error => {
+          if (!alive) return
+          if (error && error.name === 'NetworkError') {
+            netRef.current(true)
+            setState({
+              data: typeof fallback === 'function' ? fallback() : fallback || null,
+              loading: false, error: null
+            })
+            return
+          }
+          setState({
+            data: null, loading: false,
+            error: (error && error.message) || 'Something went wrong'
+          })
+        }
+      )
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, tick])
+
+  return { ...state, reload: () => setTick(t => t + 1) }
+}
+
+// ---------------------------------------------------------------- chrome
+
+function Chip({ level }) {
+  const l = (level || '').toLowerCase()
   return <span className={'chip ' + l}>{level}</span>
 }
 
-function Header({user, theme, setTheme, onLogout}){
+// The four risk bands, drawn as one filled chip and three muted outlines.
+// The fill is set inline per band, because the chip classes alone leave the
+// critical chip solid even when it is not the active one.
+const RISK_BANDS_UI = [['LOW', 'Low'], ['MEDIUM', 'Medium'], ['HIGH', 'High'], ['CRITICAL', 'Critical']]
+
+function bandStyle(band, active) {
+  if (!active) {
+    return {
+      background: 'transparent',
+      borderColor: 'var(--line)',
+      color: 'var(--fg3)',
+      opacity: 0.65
+    }
+  }
+  const fill = band === 'LOW' ? 'var(--fg3)'
+    : band === 'MEDIUM' ? 'var(--fg2)'
+      : band === 'HIGH' ? 'var(--amber)'
+        : 'var(--red-bg)'
+  return { background: fill, borderColor: fill, color: 'var(--bg)', opacity: 1, fontWeight: 600 }
+}
+
+function BandStrip({ level }) {
+  return (
+    <div className="row-flex" style={{ gap: 6, marginTop: 6 }}>
+      {RISK_BANDS_UI.map(([band, label]) => (
+        <span key={band} className={'chip ' + band.toLowerCase()} style={bandStyle(band, level === band)}>
+          {label}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function Loading({ label }) {
+  return <div className="card"><div className="empty">Loading {label}…</div></div>
+}
+
+function LoadError({ label, message, onRetry }) {
+  return (
+    <div className="card">
+      <div className="empty">
+        Could not load {label}. {message}
+        {onRetry && <div style={{ marginTop: 10 }}><button className="btn sm" onClick={onRetry}>Try again</button></div>}
+      </div>
+    </div>
+  )
+}
+
+function Header({ user, theme, setTheme, onLogout, model }) {
   return (
     <div className="hdr">
       <div className="logo">CP</div>
@@ -31,12 +368,12 @@ function Header({user, theme, setTheme, onLogout}){
       <div className="sub">Cyber Crime Wing · Local instance</div>
       <div className="hdr-right">
         <span className="demo-chip">DEMO DATA</span>
-        <span className="model"><i className="dot" /> Local model {stats.model} · running</span>
+        <span className="model"><i className="dot" /> Local model {model} · running</span>
         <span className="who">{user.name}</span>
         <span className="role-chip">{user.role}</span>
         <div className="theme-toggle">
-          <button className={theme==='light'?'on':''} onClick={()=>setTheme('light')}>Light</button>
-          <button className={theme==='dark'?'on':''} onClick={()=>setTheme('dark')}>Dark</button>
+          <button className={theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')}>Light</button>
+          <button className={theme === 'dark' ? 'on' : ''} onClick={() => setTheme('dark')}>Dark</button>
         </div>
         <button className="icon-btn" onClick={onLogout}>Sign out</button>
       </div>
@@ -44,16 +381,36 @@ function Header({user, theme, setTheme, onLogout}){
   )
 }
 
-function Login({onLogin}){
-  const [email,setEmail]=useState('officer@demo.in')
-  const [pw,setPw]=useState('demo1234')
-  const [err,setErr]=useState('')
-  function submit(e){
-    e.preventDefault()
-    const u = USERS.find(u => u.email===email.trim() && u.password===pw)
-    if(!u){ setErr('Those details do not match an account on this machine.'); return }
-    onLogin(u)
+function Login({ onLogin }) {
+  const [email, setEmail] = useState('officer@demo.in')
+  const [pw, setPw] = useState('demo1234')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event) {
+    event.preventDefault()
+    setErr('')
+    setBusy(true)
+    try {
+      const payload = await api.login(email.trim(), pw)
+      onLogin({
+        email: payload.user.email,
+        name: payload.user.name,
+        role: String(payload.user.role || '').toUpperCase()
+      })
+    } catch (error) {
+      if (error && error.name === 'NetworkError') {
+        const local = USERS.find(u => u.email === email.trim() && u.password === pw)
+        if (local) { onLogin(local, { offline: true }); return }
+        setErr('Backend not running, and those details do not match a demo account.')
+      } else {
+        setErr((error && error.message) || 'Sign-in failed.')
+      }
+    } finally {
+      setBusy(false)
+    }
   }
+
   return (
     <div className="login">
       <form className="login-card" onSubmit={submit}>
@@ -62,15 +419,17 @@ function Login({onLogin}){
         {err && <div className="err">{err}</div>}
         <div className="field">
           <label>Username</label>
-          <input value={email} onChange={e=>setEmail(e.target.value)} />
+          <input value={email} onChange={e => setEmail(e.target.value)} />
         </div>
         <div className="field">
           <label>Password</label>
-          <input type="password" value={pw} onChange={e=>setPw(e.target.value)} />
+          <input type="password" value={pw} onChange={e => setPw(e.target.value)} />
         </div>
-        <button className="btn primary" style={{width:'100%'}}>Sign in</button>
+        <button className="btn primary" style={{ width: '100%' }} disabled={busy}>
+          {busy ? 'Signing in…' : 'Sign in'}
+        </button>
         <div className="hint">
-          Officer: officer@demo.in / demo1234<br/>
+          Officer: officer@demo.in / demo1234<br />
           Admin: admin@demo.in / demo1234
         </div>
       </form>
@@ -78,7 +437,7 @@ function Login({onLogin}){
   )
 }
 
-function PageHead({title, sub, children}){
+function PageHead({ title, sub, children }) {
   return (
     <div className="page-head">
       <div>
@@ -90,17 +449,29 @@ function PageHead({title, sub, children}){
   )
 }
 
-function Inbox(){
-  const [parsed,setParsed]=useState(false)
+function StatusLine({ status }) {
+  if (!status) return null
+  return (
+    <div className="card" style={{ marginTop: 0, marginBottom: 14 }}>
+      <div style={{
+        padding: '8px 14px', fontSize: 11.5,
+        color: status.kind === 'err' ? 'var(--red)' : 'var(--green)'
+      }}>{status.text}</div>
+    </div>
+  )
+}
+
+function Inbox() {
+  const [parsed, setParsed] = useState(false)
   return (
     <>
       <PageHead title="Upload" sub="One complaint workbook for the day. The officer confirms what gets parsed.">
         <button className="btn">Choose file</button>
-        <button className="btn primary" onClick={()=>setParsed(true)}>Parse</button>
+        <button className="btn primary" onClick={() => setParsed(true)}>Parse</button>
       </PageHead>
       <div className="card">
         <div className="card-head">SOURCE FILE<div className="right">ncrp_daily_2026-12-24.xlsx</div></div>
-        <div style={{padding:14}}>
+        <div style={{ padding: 14 }}>
           <dl className="kv">
             <dt>Detected type</dt><dd>XLSX · sheet 1 of 1 · 40 data rows</dd>
             <dt>Crime Additional Information</dt><dd>mapped to column F</dd>
@@ -123,41 +494,56 @@ function Inbox(){
   )
 }
 
-function Complaints(){
-  const [open,setOpen]=useState(null)
-  const c = open!=null ? complaints[open] : null
+function Complaints() {
+  const list = useLoad(() => api.complaints(), [], demoComplaintsList)
+  const [open, setOpen] = useState(null)
+  const detail = useLoad(
+    () => (open ? api.complaint(open) : Promise.resolve(null)),
+    [open],
+    () => (open ? demoComplaintDetail(open) : null)
+  )
+  const rows = rowsOf(list.data, 'complaints')
+  const shown = rows.slice(0, 14)
+  const c = detail.data
+
   return (
     <>
       <PageHead title="Complaints" sub="The day's complaints with the indicators pulled out of each one." />
-      <div className="card">
-        <table>
-          <thead><tr><th>Complaint</th><th>District</th><th>Received</th><th>Crime Additional Information</th><th>Indicators</th><th>Status</th></tr></thead>
-          <tbody>
-            {complaints.slice(0,14).map((x,i)=>(
-              <tr key={x.id} onClick={()=>setOpen(i)}>
-                <td className="mono">{x.id}</td>
-                <td>{x.district}</td>
-                <td className="dim">{x.date}</td>
-                <td className="dim" style={{maxWidth:420}}>{x.text.slice(0,110)}…</td>
-                <td>{x.indicators}</td>
-                <td><span className="chip">{x.status}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div style={{padding:'8px 14px',color:'var(--fg3)',fontSize:11}}>Showing 14 of 40</div>
-      </div>
-      {c && (
+      {list.loading && <Loading label="complaints" />}
+      {list.error && <LoadError label="complaints" message={list.error} onRetry={list.reload} />}
+      {!list.loading && !list.error && (
         <div className="card">
-          <div className="card-head">{c.id}<div className="right">{c.district} · {c.date}</div></div>
-          <div style={{padding:14}}>
-            <div className="dim" style={{marginBottom:10}}>{c.text}</div>
+          <table>
+            <thead><tr><th>Complaint</th><th>District</th><th>Received</th><th>Crime Additional Information</th><th>Indicators</th><th>Status</th></tr></thead>
+            <tbody>
+              {shown.map(x => (
+                <tr key={x.id} onClick={() => setOpen(x.id)} style={open === x.id ? { background: 'var(--bg3)' } : {}}>
+                  <td className="mono">{x.id}</td>
+                  <td>{x.district}</td>
+                  <td className="dim">{x.received_date}</td>
+                  <td className="dim" style={{ maxWidth: 420 }}>{(x.crime_info || '').slice(0, 110)}…</td>
+                  <td>{x.indicator_count}</td>
+                  <td><span className="chip">{x.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div style={{ padding: '8px 14px', color: 'var(--fg3)', fontSize: 11 }}>
+            Showing {shown.length} of {rows.length}
+          </div>
+        </div>
+      )}
+      {open && detail.loading && <Loading label="the complaint" />}
+      {open && detail.error && <LoadError label="the complaint" message={detail.error} onRetry={detail.reload} />}
+      {c && !detail.loading && (
+        <div className="card">
+          <div className="card-head">{c.id}<div className="right">{c.district} · {c.received_date}</div></div>
+          <div style={{ padding: 14 }}>
+            <div className="dim" style={{ marginBottom: 10 }}>{c.crime_info}</div>
             <div className="pills">
-              <span className="pill">{c.domain}</span>
-              <span className="pill">vidyasri.pay@okhdfcbank</span>
-              <span className="pill">+91 98400 12345</span>
-              <span className="pill">@tn_eb_refund</span>
-              <span className="pill">tnebpay@ybl</span>
+              {listOf(c.indicators).map(i => (
+                <span className="pill" key={i.id}>{i.normalised_value}</span>
+              ))}
             </div>
           </div>
         </div>
@@ -166,155 +552,394 @@ function Complaints(){
   )
 }
 
-function Cases(){
-  const [sel,setSel]=useState(cases[0].id)
-  const c = cases.find(x=>x.id===sel)
+const KEY_TYPES = ['UPI ID', 'Domain', 'Resolved IP', 'Telegram', 'Phone', 'Nameserver', 'Complaint']
+const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+
+function Cases() {
+  const [version, setVersion] = useState(0)
+  const [sel, setSel] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({ shared_key: '', key_type: 'UPI ID', risk_level: 'HIGH', complaint_ids: '' })
+  const [mergeId, setMergeId] = useState('')
+  const [splitId, setSplitId] = useState('')
+
+  const list = useLoad(() => api.cases(), [version], demoCasesList)
+  const rows = rowsOf(list.data, 'cases')
+  const active = sel || (rows[0] && rows[0].id) || null
+  const detail = useLoad(
+    () => (active ? api.case(active) : Promise.resolve(null)),
+    [active, version],
+    () => (active ? demoCaseDetail(active) : null)
+  )
+  const c = detail.data
+
+  async function run(action, ok) {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const result = await action()
+      setStatus({ kind: 'ok', text: ok(result) })
+      setVersion(v => v + 1)
+      return result
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'That did not work.' })
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function create() {
+    const ids = form.complaint_ids.split(',').map(s => s.trim()).filter(Boolean)
+    return run(
+      () => api.createCase({
+        shared_key: form.shared_key.trim(),
+        key_type: form.key_type,
+        risk_level: form.risk_level,
+        complaint_ids: ids
+      }),
+      created => {
+        setShowForm(false)
+        setForm({ shared_key: '', key_type: 'UPI ID', risk_level: 'HIGH', complaint_ids: '' })
+        setSel(created.id)
+        return `Opened ${created.id} with ${created.complaint_count} complaints.`
+      }
+    )
+  }
+
+  function merge() {
+    return run(
+      () => api.mergeCase(active, mergeId),
+      result => {
+        setMergeId('')
+        return `${result.merged_case_id} merged into ${active}, ${result.moved} complaints moved.`
+      }
+    )
+  }
+
+  function split() {
+    return run(
+      () => api.splitCase(active, splitId),
+      result => {
+        setSplitId('')
+        setSel(result.case.id)
+        return `Moved ${result.case.members[0] ? result.case.members[0].id : 'the complaint'} into ${result.case.id}.`
+      }
+    )
+  }
+
+  async function exportCsv() {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const file = await api.exportTable('cases', 'csv')
+      setStatus({ kind: 'ok', text: `Downloaded ${file.name} (${Math.round(file.size / 102.4) / 10} KB).` })
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'The export failed.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <>
       <PageHead title="Cases" sub="Complaints that share a payment identifier or the same infrastructure, grouped into one case.">
-        <button className="btn">Export CSV</button>
-        <button className="btn primary">Open case</button>
+        <button className="btn" onClick={exportCsv} disabled={busy}>Export CSV</button>
+        <button className="btn primary" onClick={() => setShowForm(v => !v)}>New case</button>
       </PageHead>
-      <div className="card">
-        <table>
-          <thead><tr><th>Case</th><th>Shared key</th><th>Complaints</th><th>Combined indicators</th><th>Risk level</th><th>Last complaint</th></tr></thead>
-          <tbody>
-            {cases.map(x=>(
-              <tr key={x.id} onClick={()=>setSel(x.id)} style={sel===x.id?{background:'var(--bg3)'}:{}}>
-                <td className="mono">{x.id}</td>
-                <td><strong>{x.key}</strong> <span className="muted">· {x.type}</span></td>
-                <td>{x.complaints}</td>
-                <td>{x.indicators}</td>
-                <td><Chip level={x.level} /></td>
-                <td className="dim">{x.last}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="card">
-        <div className="card-head">{c.id} · {c.complaints} COMPLAINTS GROUPED UNDER ONE {c.type.toUpperCase()}
-          <div className="right">Opened 24 Dec 2026, 18:12 IST</div></div>
-        <div style={{padding:14,display:'flex',gap:30,flexWrap:'wrap'}}>
-          <div>
-            <div style={{fontSize:10,letterSpacing:'.07em',color:'var(--fg3)'}}>SHARED KEY</div>
-            <div style={{fontWeight:600,marginTop:3}}>{c.key}</div>
-            <div className="muted small">{c.type} · {c.note}</div>
+      <StatusLine status={status} />
+
+      {showForm && (
+        <div className="card">
+          <div className="card-head">NEW CASE<div className="right">Officer only · audited</div></div>
+          <div style={{ padding: 14, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+            <div className="field" style={{ marginBottom: 0 }}>
+              <label>Shared key</label>
+              <input value={form.shared_key} placeholder="vidyasri.pay@okhdfcbank"
+                onChange={e => setForm({ ...form, shared_key: e.target.value })} />
+            </div>
+            <div className="field" style={{ marginBottom: 0 }}>
+              <label>Key type</label>
+              <select value={form.key_type} onChange={e => setForm({ ...form, key_type: e.target.value })}>
+                {KEY_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div className="field" style={{ marginBottom: 0 }}>
+              <label>Risk level</label>
+              <select value={form.risk_level} onChange={e => setForm({ ...form, risk_level: e.target.value })}>
+                {RISK_LEVELS.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1', marginBottom: 0 }}>
+              <label>Complaint ids, comma separated (optional)</label>
+              <input value={form.complaint_ids} placeholder="NCRP/2026/2412/88000, NCRP/2026/2412/88017"
+                onChange={e => setForm({ ...form, complaint_ids: e.target.value })} />
+            </div>
           </div>
-          <div>
-            <div style={{fontSize:10,letterSpacing:'.07em',color:'var(--fg3)'}}>COMBINED INDICATORS</div>
-            <div style={{marginTop:3}}>{c.indicators} indicators across {c.domains.length} domains</div>
-          </div>
-          <div>
-            <div style={{fontSize:10,letterSpacing:'.07em',color:'var(--fg3)'}}>RISK LEVEL</div>
-            <div style={{marginTop:4}}><Chip level={c.level} /> <span className="muted small">AI recommendation</span></div>
-          </div>
-          <div style={{marginLeft:'auto',display:'flex',gap:8,alignItems:'flex-start'}}>
-            <button className="btn sm">Accept</button><button className="btn sm">Reject</button>
+          <div style={{ padding: '12px 14px', display: 'flex', gap: 8 }}>
+            <button className="btn primary" onClick={create} disabled={busy || !form.shared_key.trim()}>
+              {busy ? 'Creating…' : 'Create case'}
+            </button>
+            <button className="btn" onClick={() => setShowForm(false)}>Cancel</button>
           </div>
         </div>
-        <table>
-          <thead><tr><th>Complaint</th><th>District</th><th>Received</th><th>Crime Additional Information</th><th>Indicators</th><th>Status</th></tr></thead>
-          <tbody>
-            {complaints.filter(x=>c.domains.includes(x.domain)).slice(0,4).map(x=>(
-              <tr key={x.id}>
-                <td className="mono">{x.id}</td><td>{x.district}</td><td className="dim">{x.date}</td>
-                <td className="dim" style={{maxWidth:360}}>{x.text.slice(0,95)}…</td>
-                <td>{x.indicators}</td><td><span className="chip">{x.status}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      )}
+
+      {list.loading && <Loading label="cases" />}
+      {list.error && <LoadError label="cases" message={list.error} onRetry={list.reload} />}
+      {!list.loading && !list.error && (
+        <div className="card">
+          <table>
+            <thead><tr><th>Case</th><th>Shared key</th><th>Complaints</th><th>Combined indicators</th><th>Risk level</th><th>Last complaint</th></tr></thead>
+            <tbody>
+              {rows.map(x => (
+                <tr key={x.id} onClick={() => setSel(x.id)} style={active === x.id ? { background: 'var(--bg3)' } : {}}>
+                  <td className="mono">{x.id}</td>
+                  <td><strong>{x.shared_key}</strong> <span className="muted">· {x.key_type}</span></td>
+                  <td>{x.complaint_count}</td>
+                  <td>{x.indicator_count}</td>
+                  <td><Chip level={x.risk_level} /></td>
+                  <td className="dim">{x.last_complaint || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {active && detail.loading && <Loading label="the case" />}
+      {active && detail.error && <LoadError label="the case" message={detail.error} onRetry={detail.reload} />}
+      {c && !detail.loading && (
+        <div className="card">
+          <div className="card-head">{c.id} · {c.complaint_count} COMPLAINTS GROUPED UNDER ONE {(c.key_type || '').toUpperCase()}
+            <div className="right">Opened {fmtStamp(c.opened_at) || 'not available'}</div></div>
+          <div style={{ padding: 14, display: 'flex', gap: 30, flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: 10, letterSpacing: '.07em', color: 'var(--fg3)' }}>SHARED KEY</div>
+              <div style={{ fontWeight: 600, marginTop: 3 }}>{c.shared_key}</div>
+              <div className="muted small">{c.key_type} · {c.note}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 10, letterSpacing: '.07em', color: 'var(--fg3)' }}>COMBINED INDICATORS</div>
+              <div style={{ marginTop: 3 }}>{c.indicator_count} indicators across {listOf(c.domains).length} domains</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 10, letterSpacing: '.07em', color: 'var(--fg3)' }}>RISK LEVEL</div>
+              <div style={{ marginTop: 4 }}><Chip level={c.risk_level} /> <span className="muted small">AI recommendation</span></div>
+            </div>
+          </div>
+          <div style={{ padding: '0 14px 14px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 10, letterSpacing: '.07em', color: 'var(--fg3)' }}>MERGE / SPLIT</span>
+            <select style={{ width: 210 }} value={mergeId} onChange={e => setMergeId(e.target.value)}>
+              <option value="">Merge another case in…</option>
+              {rows.filter(r => r.id !== c.id).map(r => (
+                <option key={r.id} value={r.id}>{r.id} · {r.shared_key}</option>
+              ))}
+            </select>
+            <button className="btn sm" onClick={merge} disabled={busy || !mergeId}>Merge</button>
+            <select style={{ width: 240 }} value={splitId} onChange={e => setSplitId(e.target.value)}>
+              <option value="">Split a complaint out…</option>
+              {listOf(c.members).map(m => <option key={m.id} value={m.id}>{m.id}</option>)}
+            </select>
+            <button className="btn sm" onClick={split} disabled={busy || !splitId}>Split</button>
+          </div>
+          <table>
+            <thead><tr><th>Complaint</th><th>District</th><th>Received</th><th>Crime Additional Information</th><th>Indicators</th><th>Status</th></tr></thead>
+            <tbody>
+              {listOf(c.members).map(x => (
+                <tr key={x.id}>
+                  <td className="mono">{x.id}</td><td>{x.district}</td><td className="dim">{x.received_date}</td>
+                  <td className="dim" style={{ maxWidth: 360 }}>{(x.crime_info || '').slice(0, 95)}…</td>
+                  <td>{x.indicator_count}</td><td><span className="chip">{x.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   )
 }
 
-function Domains({onOpen}){
-  return (
-    <>
-      <PageHead title="Domains" sub="Every domain extracted from the complaints, with its label and current risk." />
-      <div className="card">
-        <table>
-          <thead><tr><th>Domain</th><th>Status label</th><th>Registered</th><th>Hosting</th><th>Risk</th><th>Red flags</th></tr></thead>
-          <tbody>
-            {domains.map(d=>(
-              <tr key={d.domain} onClick={()=>onOpen(d.domain)}>
-                <td className="mono">{d.domain}</td>
-                <td><span className="chip">{d.status}</span></td>
-                <td className="dim">{d.reg}</td>
-                <td className="dim">{d.hosting}</td>
-                <td><Chip level={d.risk} /></td>
-                <td>{d.firedCount} of {d.applicable}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  )
+function useExport(kind) {
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(null)
+  async function run(format = 'csv') {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const file = await api.exportTable(kind, format)
+      setStatus({
+        kind: 'ok',
+        text: `Downloaded ${file.name} (${Math.round(file.size / 102.4) / 10} KB).`
+      })
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'The export failed.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, status, run }
 }
 
-function DomainDetail({name, onBack}){
-  const d = domains.find(x=>x.domain===name) || domains[0]
-  const groups = [
-    ['Domain & infrastructure', d.flags.filter(f=>f.cat==='domain')],
-    ['Website content', d.flags.filter(f=>f.cat==='content')],
-    ['Payment', d.flags.filter(f=>f.cat==='payment')],
-    ['Intelligence correlation', d.flags.filter(f=>f.cat==='intel')]
-  ]
-  const fired = d.flags.filter(f=>f.fired)
+function Domains({ onOpen }) {
+  const list = useLoad(() => api.domains(), [], demoDomainsList)
+  const rows = rowsOf(list.data, 'domains')
+  const exporter = useExport('domains')
   return (
     <>
-      <PageHead title={d.domain} sub={`First seen ${d.reg} · last seen 2026-12-24 · CASE-2026-0142`}>
-        <button className="btn" onClick={onBack}>Back</button>
-        <button className="btn primary">Verify classification</button>
+      <PageHead title="Domains" sub="Every domain extracted from the complaints, with its label and current risk.">
+        <button className="btn" onClick={() => exporter.run('csv')} disabled={exporter.busy}>Export CSV</button>
       </PageHead>
+      <StatusLine status={exporter.status} />
+      {list.loading && <Loading label="domains" />}
+      {list.error && <LoadError label="domains" message={list.error} onRetry={list.reload} />}
+      {!list.loading && !list.error && (
+        <div className="card">
+          <table>
+            <thead><tr><th>Domain</th><th>Status label</th><th>Registered</th><th>Hosting</th><th>Risk</th><th>Red flags</th></tr></thead>
+            <tbody>
+              {rows.map(d => (
+                <tr key={d.domain} onClick={() => onOpen(d.domain)}>
+                  <td className="mono">{d.domain}</td>
+                  <td><span className="chip">{d.status}</span></td>
+                  <td className="dim">{d.registered_on}</td>
+                  <td className="dim">{d.hosting}</td>
+                  <td><Chip level={d.risk_level} /></td>
+                  <td>{d.red_flag_count} of {d.applicable_criteria}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}
+
+function DomainDetail({ name, onBack }) {
+  const [version, setVersion] = useState(0)
+  const load = useLoad(
+    () => api.domain(name).then(viewDomainDetail),
+    [name, version],
+    () => demoDomainDetail(name)
+  )
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(null)
+  const [modifyOpen, setModifyOpen] = useState(false)
+  const [modifyValue, setModifyValue] = useState('')
+
+  const d = load.data
+  if (load.loading) {
+    return (
+      <>
+        <PageHead title={name}><button className="btn" onClick={onBack}>Back</button></PageHead>
+        <Loading label="the domain" />
+      </>
+    )
+  }
+  if (load.error || !d) {
+    return (
+      <>
+        <PageHead title={name}><button className="btn" onClick={onBack}>Back</button></PageHead>
+        <LoadError label="the domain" message={load.error || 'No domain data.'} onRetry={load.reload} />
+      </>
+    )
+  }
+
+  const groups = d.groups || []
+  const fired = groups.reduce((all, [, flags]) => all.concat(flags.filter(f => f.fired)), [])
+  const ev = d.evidence || {}
+  const pay = d.payment || {}
+  const classification = d.classification || {}
+  const primary = classification.primary || null
+  const alternatives = listOf(classification.alternatives)
+  const verified = d.verification
+
+  async function decide(action, finalCategory) {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const result = await api.verify({
+        domain: d.domain,
+        action,
+        classification_id: primary && primary.id != null ? primary.id : undefined,
+        final_category: finalCategory || undefined
+      })
+      const saved = result.verification
+      setStatus({
+        kind: 'ok',
+        text: `Saved: ${saved.action.replace(/_/g, ' ')} · ${saved.final_category} by ${saved.verifier}.`
+      })
+      setModifyOpen(false)
+      setVersion(v => v + 1)
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'The verification was not saved.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <PageHead title={d.domain} sub={`First seen ${d.registered_on} · last seen ${d.last_seen} · ${d.case_id}`}>
+        <button className="btn" onClick={onBack}>Back</button>
+        <button className="btn primary" onClick={() => decide('accept')} disabled={busy}>
+          {busy ? 'Saving…' : 'Verify classification'}
+        </button>
+      </PageHead>
+      <StatusLine status={status} />
       <div className="two">
         <div>
           <div className="card">
-            <div className="card-head">EVIDENCE CAPTURE · 24 DEC 2026, 18:42 IST<div className="right">GET and render only · no form filled, no payment made</div></div>
-            <div style={{padding:14,display:'grid',gridTemplateColumns:'190px 1fr',gap:18}}>
-              <div style={{border:'1px solid var(--line)',borderRadius:5,height:130,background:'var(--bg2)',
-                display:'grid',placeItems:'center',color:'var(--fg3)',fontSize:11,textAlign:'center',padding:10}}>
-                Screenshot<br/>{d.domain}<br/><span className="mono" style={{fontSize:9}}>sha256 9f2c…b2e8</span>
+            <div className="card-head">EVIDENCE CAPTURE · {fmtStamp(ev.accessed_at, true) || 'NOT AVAILABLE'}
+              <div className="right">{ev.capture_method || 'GET and render only · no form filled, no payment made'}</div></div>
+            <div style={{ padding: 14, display: 'grid', gridTemplateColumns: '190px 1fr', gap: 18 }}>
+              <div style={{
+                border: '1px solid var(--line)', borderRadius: 5, height: 130, background: 'var(--bg2)',
+                display: 'grid', placeItems: 'center', color: 'var(--fg3)', fontSize: 11, textAlign: 'center', padding: 10
+              }}>
+                Screenshot<br />{d.domain}<br />
+                <span className="mono" style={{ fontSize: 9 }}>sha256 {shortHash(ev.screenshot_sha256) || 'not available'}</span>
               </div>
               <dl className="kv">
-                <dt>Requested URL</dt><dd className="mono">http://{d.domain}/pay</dd>
-                <dt>Final URL</dt><dd className="mono">https://{d.domain}/pay/step2</dd>
-                <dt>HTTP status</dt><dd>200 · 1 redirect</dd>
-                <dt>Page title</dt><dd>Online Bill Payment</dd>
-                <dt>Payment page</dt><dd>yes</dd>
-                <dt>Login page</dt><dd>no</dd>
+                <dt>Requested URL</dt><dd className="mono">{ev.requested_url || 'not available'}</dd>
+                <dt>Final URL</dt><dd className="mono">{ev.final_url || 'not available'}</dd>
+                <dt>HTTP status</dt><dd>{ev.http_status || 'not available'} · {ev.redirect_count} redirect</dd>
+                <dt>Page title</dt><dd>{ev.page_title || 'not available'}</dd>
+                <dt>Payment page</dt><dd>{ev.payment_page || 'not available'}</dd>
+                <dt>Login page</dt><dd>{ev.login_page || 'not available'}</dd>
               </dl>
             </div>
           </div>
           <div className="card">
             <div className="card-head">PAYMENT INTELLIGENCE · FROM PUBLIC PAGE CONTENT ONLY<div className="right">Passive inspection</div></div>
-            <div style={{padding:14}}>
-              <div className="pills" style={{marginBottom:12}}>
-                {d.payModes.map(m=><span key={m} className="pill">{m}</span>)}
+            <div style={{ padding: 14 }}>
+              <div className="pills" style={{ marginBottom: 12 }}>
+                {listOf(d.payModes).map(m => <span key={m} className="pill">{m}</span>)}
               </div>
               <dl className="kv">
-                <dt>Gateway</dt><dd>Not identified</dd>
-                <dt>Beneficiary visible</dt><dd>No</dd>
-                <dt>Anonymous payment</dt><dd>Yes</dd>
-                <dt>Suspicious payment</dt><dd>Yes</dd>
-                <dt>Unauthorised gateway</dt><dd>Requires verification</dd>
-                <dt>Action recommended</dt><dd>Notice</dd>
+                <dt>Gateway</dt><dd>{pay.gateway || 'not available'}</dd>
+                <dt>Beneficiary visible</dt><dd>{pay.beneficiary_visible || 'not available'}</dd>
+                <dt>Anonymous payment</dt><dd>{pay.anonymous_transfer || 'not available'}</dd>
+                <dt>Suspicious payment</dt><dd>{pay.suspicious_payment || 'not available'}</dd>
+                <dt>Unauthorised gateway</dt><dd>{pay.unauthorised_gateway || 'not available'}</dd>
+                <dt>Action recommended</dt><dd>{pay.action_recommended || 'not available'}</dd>
               </dl>
             </div>
           </div>
           <div className="card">
             <div className="card-head">RED FLAGS · {d.firedCount} FIRED OF {d.applicable} APPLICABLE<div className="right">Weights editable in Settings</div></div>
-            <div style={{padding:'6px 14px 14px'}}>
-              {groups.map(([title,flags])=>(
-                <div key={title} style={{marginTop:10}}>
-                  <div style={{fontSize:10,letterSpacing:'.07em',color:'var(--fg3)',marginBottom:4}}>{title.toUpperCase()}</div>
-                  {flags.map(f=>(
-                    <div key={f.label} className={'flag' + (f.fired?' on':'')}>
-                      <span className="box">{f.fired?'✓':''}</span>
-                      <span style={{opacity:f.fired?1:.55}}>{f.label}</span>
+            <div style={{ padding: '6px 14px 14px' }}>
+              {groups.map(([title, flags]) => (
+                <div key={title} style={{ marginTop: 10 }}>
+                  <div style={{ fontSize: 10, letterSpacing: '.07em', color: 'var(--fg3)', marginBottom: 4 }}>{title.toUpperCase()}</div>
+                  {flags.map(f => (
+                    <div key={f.label} className={'flag' + (f.fired ? ' on' : '')}>
+                      <span className="box">{f.fired ? '✓' : ''}</span>
+                      <span style={{ opacity: f.fired ? 1 : 0.55 }}>{f.label}</span>
                       <span className="w">weight {f.weight}</span>
                     </div>
                   ))}
@@ -324,27 +949,22 @@ function DomainDetail({name, onBack}){
           </div>
         </div>
         <div>
-          <div className="card" style={{position:'sticky',top:0}}>
+          <div className="card" style={{ position: 'sticky', top: 0 }}>
             <div className="card-head">WHY THIS SCORE<div className="right">AI recommendation</div></div>
-            <div style={{padding:14}}>
+            <div style={{ padding: 14 }}>
               <div className="stat">{d.pct}%</div>
-              <div className="bar"><span style={{width:d.pct+'%'}} /></div>
-              <div className="row-flex" style={{gap:6,marginTop:6}}>
-                <span className="chip low" style={{opacity:d.risk==='LOW'?1:.4}}>Low</span>
-                <span className="chip medium" style={{opacity:d.risk==='MEDIUM'?1:.4}}>Medium</span>
-                <span className="chip high" style={{opacity:d.risk==='HIGH'?1:.4}}>High</span>
-                <span className="chip critical" style={{opacity:d.risk==='CRITICAL'?1:.4}}>Critical</span>
-              </div>
-              <dl className="kv" style={{marginTop:14}}>
+              <div className="bar"><span style={{ width: d.pct + '%' }} /></div>
+              <BandStrip level={d.risk} />
+              <dl className="kv" style={{ marginTop: 14 }}>
                 <dt>Red flags fired</dt><dd>{d.firedCount}</dd>
                 <dt>Applicable criteria</dt><dd>{d.applicable}</dd>
                 <dt>Risk level</dt><dd><Chip level={d.risk} /></dd>
               </dl>
-              <div style={{marginTop:14,borderTop:'1px solid var(--line)',paddingTop:10}}>
-                {fired.slice(0,6).map(f=>(
+              <div style={{ marginTop: 14, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+                {fired.slice(0, 6).map(f => (
                   <div className="flag" key={f.label}>
-                    <span className="box" style={{background:'var(--fg)',borderColor:'var(--fg)',color:'var(--bg)'}}>✓</span>
-                    <span>{f.label}<div className="flag-note">seen on the captured page</div></span>
+                    <span className="box" style={{ background: 'var(--fg)', borderColor: 'var(--fg)', color: 'var(--bg)' }}>✓</span>
+                    <span>{f.label}<div className="flag-note">{f.snippet || 'seen on the captured page'}</div></span>
                     <span className="w">+{f.weight}</span>
                   </div>
                 ))}
@@ -352,16 +972,38 @@ function DomainDetail({name, onBack}){
             </div>
           </div>
           <div className="card">
-            <div className="card-head">CLASSIFICATION</div>
-            <div style={{padding:14}}>
-              <div>Fake government website <span className="muted small">· confidence 0.86</span></div>
-              <div style={{marginTop:4}}>Fake electricity bill payment <span className="muted small">· confidence 0.72</span></div>
-              <div className="row-flex" style={{marginTop:12,gap:8}}>
-                <button className="btn sm">Accept</button>
-                <button className="btn sm">Modify</button>
-                <button className="btn sm">Reject</button>
+            <div className="card-head">CLASSIFICATION<div className="right">{classification.status && classification.status !== 'not available' ? classification.status : 'awaiting verification'}</div></div>
+            <div style={{ padding: 14 }}>
+              {primary ? (
+                <div>{primary.category} <span className="muted small">· confidence {primary.confidence}</span></div>
+              ) : (
+                <div className="muted">No classification on file.</div>
+              )}
+              {alternatives.map(a => (
+                <div key={a.id || a.category} style={{ marginTop: 4 }}>
+                  {a.category} <span className="muted small">· confidence {a.confidence}</span>
+                </div>
+              ))}
+              <div className="row-flex" style={{ marginTop: 12, gap: 8 }}>
+                <button className="btn sm" onClick={() => decide('accept')} disabled={busy || !primary}>Accept</button>
+                <button className="btn sm" onClick={() => { setModifyOpen(v => !v); setModifyValue(primary ? primary.category : '') }} disabled={busy || !primary}>Modify</button>
+                <button className="btn sm" onClick={() => decide('reject')} disabled={busy || !primary}>Reject</button>
               </div>
-              <div className="hint" style={{borderTop:'1px solid var(--line)'}}>
+              {modifyOpen && (
+                <div style={{ marginTop: 10 }}>
+                  <label>Final category</label>
+                  <input value={modifyValue} onChange={e => setModifyValue(e.target.value)} placeholder="Fake electricity bill payment" />
+                  <button className="btn sm" style={{ marginTop: 8 }} onClick={() => decide('modify', modifyValue.trim())}
+                    disabled={busy || !modifyValue.trim()}>Save category</button>
+                </div>
+              )}
+              {verified && (
+                <div className="kv" style={{ marginTop: 12 }}>
+                  <dt>Verified as</dt><dd>{verified.final_category}</dd>
+                  <dt>By</dt><dd>{verified.verifier} · {fmtStamp(verified.verified_at)}</dd>
+                </div>
+              )}
+              <div className="hint" style={{ borderTop: '1px solid var(--line)' }}>
                 Category is final only after human verification, and a notice cannot be generated before that.
               </div>
             </div>
@@ -372,74 +1014,139 @@ function DomainDetail({name, onBack}){
   )
 }
 
-function Graph(){
-  const nodes = [
-    {id:'NCRP 08841', x:60, y:120, t:'complaint'},
-    {id:'tneb-onlinebillpay.in', x:210, y:100, t:'domain'},
-    {id:'103.87.42.19', x:210, y:200, t:'ip'},
-    {id:'vidyasri.pay@okhdfcbank', x:60, y:230, t:'pay'},
-    {id:'ebbill-tn-online.in', x:210, y:300, t:'domain'},
-    {id:'tgnov-eb-pay.in', x:390, y:150, t:'domain'},
-    {id:'NCRP 09012', x:60, y:330, t:'complaint'},
-    {id:'tnebpay@ybl', x:390, y:300, t:'pay'},
-    {id:'NCRP 09177', x:520, y:240, t:'complaint'},
-    {id:'pmkisan-refund-claim.in', x:520, y:70, t:'domain'}
-  ]
-  const edges = [
-    [0,1],[1,2],[2,4],[3,1],[3,4],[1,5],[4,5],[5,7],[6,4],[7,8],[5,9]
-  ]
-  const color = t => t==='domain' ? 'var(--fg)' : t==='ip' ? 'var(--fg2)' : t==='pay' ? 'var(--amber)' : 'var(--fg3)'
+const GRAPH_COLUMNS = { complaint: 0, domain: 1, payment: 2, ip: 3 }
+const GRAPH_X = [70, 230, 390, 540]
+
+function layoutGraph(nodes, edges) {
+  const groups = [[], [], [], []]
+  nodes.forEach(node => {
+    const column = GRAPH_COLUMNS[node.type] == null ? 1 : GRAPH_COLUMNS[node.type]
+    groups[column].push(node)
+  })
+  const tallest = Math.max(...groups.map(group => group.length), 1)
+  const height = Math.max(400, 60 + (tallest - 1) * 46)
+  const placed = {}
+  groups.forEach((group, column) => {
+    const step = group.length > 1 ? (height - 100) / (group.length - 1) : 0
+    group.forEach((node, index) => {
+      placed[node.id] = {
+        x: GRAPH_X[column],
+        y: group.length > 1 ? 50 + index * step : height / 2
+      }
+    })
+  })
+  const lines = edges
+    .map(edge => [placed[edge.source], placed[edge.target], edge])
+    .filter(([from, to]) => from && to)
+  return { placed, lines, height }
+}
+
+function Graph() {
+  const load = useLoad(() => api.graph(), [], demoGraph)
+  const data = load.data
+  const nodes = listOf(data && data.nodes)
+  const edges = listOf(data && data.edges)
+  const counts = (data && data.counts) || {}
+  const cluster = data && data.cluster
+  const { placed, lines, height } = useMemo(() => layoutGraph(nodes, edges), [data])
+
+  if (load.loading) {
+    return (
+      <>
+        <PageHead title="Graph" />
+        <Loading label="the graph" />
+      </>
+    )
+  }
+  if (load.error) {
+    return (
+      <>
+        <PageHead title="Graph" />
+        <LoadError label="the graph" message={load.error} onRetry={load.reload} />
+      </>
+    )
+  }
+
+  const colour = type => type === 'domain' ? 'var(--fg)' : type === 'ip' ? 'var(--fg2)'
+    : type === 'payment' ? 'var(--amber)' : 'var(--fg3)'
+  const typeOf = {}
+  nodes.forEach(node => { typeOf[node.id] = node.type })
+  const identifierType = {}
+  nodes.forEach(node => { identifierType[node.id] = node.identifier_type || '' })
+
+  const clusterDomains = cluster ? listOf(cluster.domains) : []
+  const linkedComplaints = cluster
+    ? edges.filter(e => e.type === 'reported_on' && clusterDomains.includes(e.target)).map(e => e.source)
+    : []
+  const memberRows = cluster ? Array.from(new Set([...listOf(cluster.members), ...linkedComplaints])) : []
+
+  function labelFor(id) {
+    const type = typeOf[id]
+    if (type === 'domain') return 'domain'
+    if (type === 'ip') return 'IP'
+    if (type === 'payment') return identifierType[id] || 'UPI ID'
+    return 'complaint'
+  }
+
   return (
     <>
       <PageHead title="Graph" sub="Domains, IPs, payment identifiers and complaints, linked by shared hosting, nameserver, redirect and payment use.">
-        <button className="btn">Domains 5</button><button className="btn">IPs 1</button>
-        <button className="btn">Payment identifiers 2</button><button className="btn">Complaints 3</button>
+        <button className="btn">Domains {counts.domains || 0}</button><button className="btn">IPs {counts.ips || 0}</button>
+        <button className="btn">Payment identifiers {counts.payment_identifiers || 0}</button>
+        <button className="btn">Complaints {counts.complaints || 0}</button>
       </PageHead>
       <div className="two">
         <div className="graph-wrap">
-          <svg viewBox="0 0 620 400" style={{width:'100%',height:420,display:'block'}}>
-            {edges.map(([a,b],i)=>{
-              const A=nodes[a],B=nodes[b]
-              return <line key={i} x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke="var(--line)" strokeWidth="1.4" />
-            })}
-            {nodes.map((n,i)=>(
-              <g key={i}>
-                <circle cx={n.x} cy={n.y} r={n.t==='complaint'?6:8}
-                  fill={n.t==='complaint'?color(n.t):'var(--bg)'} stroke={color(n.t)} strokeWidth="1.6" />
-                <text x={n.x} y={n.y-14} fontSize="9.5" textAnchor="middle" fill="var(--fg2)">{n.id}</text>
+          <svg viewBox={`0 0 620 ${height}`} style={{ width: '100%', height: Math.max(420, height), display: 'block' }}>
+            {lines.map(([from, to, edge], index) => (
+              <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="var(--line)" strokeWidth="1.4" />
+            ))}
+            {nodes.map(node => (
+              <g key={node.id}>
+                <circle cx={placed[node.id].x} cy={placed[node.id].y} r={node.type === 'complaint' ? 6 : 8}
+                  fill={node.type === 'complaint' ? colour(node.type) : 'var(--bg)'}
+                  stroke={colour(node.type)} strokeWidth="1.6" />
+                <text x={placed[node.id].x} y={placed[node.id].y - 14} fontSize="9.5" textAnchor="middle" fill="var(--fg2)">{node.label}</text>
               </g>
             ))}
           </svg>
           <div className="legend">
-            <span><i style={{background:'var(--fg)'}} />Domain</span>
-            <span><i style={{background:'var(--fg2)'}} />IP</span>
-            <span><i style={{background:'var(--amber)'}} />Payment identifier</span>
-            <span><i style={{background:'var(--fg3)'}} />Complaint</span>
-            <span style={{marginLeft:'auto'}}>Solid line: shared hosting or payment use</span>
+            <span><i style={{ background: 'var(--fg)' }} />Domain</span>
+            <span><i style={{ background: 'var(--fg2)' }} />IP</span>
+            <span><i style={{ background: 'var(--amber)' }} />Payment identifier</span>
+            <span><i style={{ background: 'var(--fg3)' }} />Complaint</span>
+            <span style={{ marginLeft: 'auto' }}>Solid line: shared hosting or payment use</span>
           </div>
         </div>
         <div>
           <div className="card">
-            <div className="card-head">CLUSTER C-07<div className="right">AI recommendation</div></div>
-            <div style={{padding:14}}>
-              <div className="row-flex"><Chip level="HIGH" /><span className="muted small">risk 70%</span></div>
-              <dl className="kv" style={{marginTop:12}}>
-                <dt>Domains</dt><dd>3</dd>
-                <dt>IP addresses</dt><dd>1 · 103.87.42.19</dd>
-                <dt>Nameserver</dt><dd>ns1.hostbase.co</dd>
-                <dt>Payment identifiers</dt><dd>2 UPI IDs</dd>
-                <dt>Complaints</dt><dd>3 · 3 districts</dd>
-                <dt>Case</dt><dd className="mono">CASE-2026-0142</dd>
-              </dl>
-              <button className="btn primary" style={{width:'100%',marginTop:12}}>Open case</button>
+            <div className="card-head">CLUSTER {cluster ? cluster.id : ''}<div className="right">AI recommendation</div></div>
+            <div style={{ padding: 14 }}>
+              {cluster ? (
+                <>
+                  <div className="row-flex"><Chip level={cluster.risk_level} /><span className="muted small">risk {cluster.risk_percentage}%</span></div>
+                  <dl className="kv" style={{ marginTop: 12 }}>
+                    <dt>Domains</dt><dd>{clusterDomains.length}</dd>
+                    <dt>IP addresses</dt><dd>{cluster.ip ? `1 · ${cluster.ip}` : 'not available'}</dd>
+                    <dt>Nameserver</dt><dd>{cluster.nameserver || 'not available'}</dd>
+                    <dt>Payment identifiers</dt><dd>{listOf(cluster.payment_identifiers).length} UPI IDs</dd>
+                    <dt>Complaints</dt><dd>{linkedComplaints.length}</dd>
+                    <dt>Case</dt><dd className="mono">{cluster.case_id || 'not available'}</dd>
+                  </dl>
+                  <button className="btn primary" style={{ width: '100%', marginTop: 12 }}>Open case</button>
+                </>
+              ) : <div className="muted small">No cluster in this dataset.</div>}
             </div>
           </div>
           <div className="card">
             <div className="card-head">MEMBERS<div className="right">by node</div></div>
             <table>
               <tbody>
-                {['tneb-onlinebillpay.in','tgnov-eb-pay.in','ebbill-tn-online.in','103.87.42.19','vidyasri.pay@okhdfcbank','tnebpay@ybl','NCRP/2026/2412/08841','NCRP/2026/2412/09012','NCRP/2026/2412/09177'].map((m,i)=>(
-                  <tr key={m}><td className="mono small">{m}</td><td className="muted small" style={{textAlign:'right'}}>{i<3?'domain':i===3?'IP':i<6?'UPI ID':'complaint'}</td></tr>
+                {memberRows.map(id => (
+                  <tr key={id}>
+                    <td className="mono small">{id}</td>
+                    <td className="muted small" style={{ textAlign: 'right' }}>{labelFor(id)}</td>
+                  </tr>
                 ))}
               </tbody>
             </table>
@@ -450,217 +1157,415 @@ function Graph(){
   )
 }
 
-function Notices(){
-  const verified = domains.filter(d=>d.status!=='New')
+function Notices() {
+  const [version, setVersion] = useState(0)
+  const list = useLoad(() => api.notices(), [version], demoNotices)
+  const [selected, setSelected] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(null)
+  const rows = rowsOf(list.data, 'notices')
+  const current = rows.find(n => n.domain === selected)
+    || rows.find(n => n.status === 'ready')
+    || rows[0]
+    || null
+
+  async function generate(notice) {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const result = await api.generateNotice(notice.domain)
+      setStatus({
+        kind: 'ok',
+        text: `Draft generated for ${notice.domain} · ${result.status} · ${fmtStamp(result.created_at)}.`
+      })
+      setSelected(notice.domain)
+      setVersion(v => v + 1)
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'The notice was not generated.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <>
       <PageHead title="Notices" sub="Section 79(3)(b) drafts, generated only from a verified category and its evidence pack." />
-      <div className="card">
-        <table>
-          <thead><tr><th>Domain</th><th>Verified category</th><th>Evidence</th><th>Status</th><th></th></tr></thead>
-          <tbody>
-            {domains.map(d=>{
-              const ok = d.status==='Previously Reported' || d.status==='Blacklisted'
-              return (
-                <tr key={d.domain}>
-                  <td className="mono">{d.domain}</td>
-                  <td>{ok ? 'Fake government website' : <span className="muted">Not verified</span>}</td>
-                  <td>{ok ? '4 files · 2 hashes' : '—'}</td>
-                  <td>{ok ? <span className="chip green">Ready</span> : <span className="chip">Blocked</span>}</td>
-                  <td style={{textAlign:'right'}}>
-                    <button className="btn sm" disabled={!ok}>Preview</button>{' '}
-                    <button className="btn sm" disabled={!ok}>DOCX</button>{' '}
-                    <button className="btn sm" disabled={!ok}>PDF</button>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-      <div className="card">
-        <div className="card-head">PREVIEW · tneb-onlinebillpay.in</div>
-        <div style={{padding:18,fontSize:12.5,lineHeight:1.7}}>
-          <div style={{fontWeight:600,marginBottom:8}}>Draft notice under Section 79(3)(b), Information Technology Act</div>
-          <div className="dim">
-            To the Designated Officer, {domains[0].domain}. This office has verified that the URL
-            https://tneb-onlinebillpay.in/pay/step2 is being used to impersonate a government utility payment
-            portal and to collect payments to a personal UPI identifier. A capture of the page, its final URL,
-            the access timestamp and the SHA-256 of the stored evidence accompany this notice.
-            You are requested to disable access to the said URL. Category: fake government website.
-            Verified by the investigating officer on 24 December 2026.
+      <StatusLine status={status} />
+      {list.loading && <Loading label="notices" />}
+      {list.error && <LoadError label="notices" message={list.error} onRetry={list.reload} />}
+      {!list.loading && !list.error && (
+        <div className="card">
+          <table>
+            <thead><tr><th>Domain</th><th>Verified category</th><th>Evidence</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {rows.map(n => {
+                const ready = n.status === 'ready'
+                const canGenerate = ready || n.verified
+                return (
+                  <tr key={n.domain} style={current && current.domain === n.domain ? { background: 'var(--bg3)' } : {}}>
+                    <td className="mono">{n.domain}</td>
+                    <td>{n.category && n.category !== 'not available' ? n.category
+  : n.verified ? n.verified_category
+  : <span className="muted">Not verified</span>}</td>
+                    <td>{n.evidence ? `${n.evidence.files} files · ${n.evidence.hashes} hashes` : '—'}</td>
+                    <td>{ready ? <span className="chip green">Ready</span>
+                      : n.verified ? <span className="chip">Verified</span>
+                      : <span className="chip">Blocked</span>}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button className="btn sm" onClick={() => setSelected(n.domain)} disabled={!ready}>Preview</button>{' '}
+                      <button className="btn sm" onClick={() => generate(n)} disabled={busy || !canGenerate}>DOCX</button>{' '}
+                      <button className="btn sm" onClick={() => generate(n)} disabled={busy || !canGenerate}>PDF</button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {current && (
+        <div className="card">
+          <div className="card-head">PREVIEW · {current.domain}<div className="right">{current.status}</div></div>
+          <div style={{ padding: 18, fontSize: 12.5, lineHeight: 1.7 }}>
+            {(current.body && current.body !== 'not available' ? current.body : 'No draft yet. Generate one after the category is verified.')
+              .split('\n\n')
+              .filter(Boolean)
+              .map((paragraph, index) => (
+                <div key={index} className={index === 0 ? '' : 'dim'}
+                  style={index === 0 ? { fontWeight: 600, marginBottom: 8 } : { marginBottom: 8 }}>
+                  {paragraph}
+                </div>
+              ))}
           </div>
         </div>
-      </div>
+      )}
     </>
   )
 }
 
-function Monitoring(){
+function Monitoring() {
+  const runs = useLoad(() => api.monitoring(), [], demoMonitoring)
+  const changes = useLoad(() => api.alerts(), [], demoAlerts)
+  const exporter = useExport('alerts')
+  const runRows = rowsOf(runs.data, 'runs')
+  const alertRows = rowsOf(changes.data, 'alerts')
+
   return (
     <>
       <PageHead title="Monitoring" sub="Watched domains, with the last check, the next check and what changed.">
-        <button className="btn">Export CSV</button>
+        <button className="btn" onClick={() => exporter.run('csv')} disabled={exporter.busy}>Export CSV</button>
         <button className="btn primary">Re-check all</button>
       </PageHead>
-      <div className="card">
-        <table>
-          <thead><tr><th>Domain</th><th>Last check</th><th>Next check</th><th>Changed fields</th><th>Alert</th></tr></thead>
-          <tbody>
-            {domains.slice(0,5).map((d,i)=>(
-              <tr key={d.domain}>
-                <td className="mono">{d.domain}</td>
-                <td className="dim">2026-12-24 06:00</td>
-                <td className="dim">2026-12-25 06:00</td>
-                <td>{i===0 ? 'Resolved IP, certificate' : i===2 ? 'Payment identifier' : <span className="muted">none</span>}</td>
-                <td>{i===0 || i===2 ? <span className="chip high">Alert</span> : <span className="muted">—</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="card">
-        <div className="card-head">ALERTS</div>
-        <table>
-          <thead><tr><th>Domain</th><th>Field</th><th>Was</th><th>Now</th><th>At</th></tr></thead>
-          <tbody>
-            <tr><td className="mono">tneb-onlinebillpay.in</td><td>Resolved IP</td><td className="mono">103.87.42.19</td><td className="mono">185.42.9.77</td><td className="dim">2026-12-24 06:00</td></tr>
-            <tr><td className="mono">ebbill-tn-online.in</td><td>Payment identifier</td><td className="mono">tnebpay@ybl</td><td className="mono">ebpay@axl</td><td className="dim">2026-12-24 06:00</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <StatusLine status={exporter.status} />
+      {(runs.loading || changes.loading) && <Loading label="monitoring" />}
+      {(runs.error || changes.error) && (
+        <LoadError label="monitoring" message={runs.error || changes.error}
+          onRetry={() => { runs.reload(); changes.reload() }} />
+      )}
+      {!runs.loading && !changes.loading && !runs.error && !changes.error && (
+        <>
+          <div className="card">
+            <table>
+              <thead><tr><th>Domain</th><th>Last check</th><th>Next check</th><th>Changed fields</th><th>Alert</th></tr></thead>
+              <tbody>
+                {runRows.map(run => (
+                  <tr key={run.domain}>
+                    <td className="mono">{run.domain}</td>
+                    <td className="dim">{run.last_check}</td>
+                    <td className="dim">{run.next_check}</td>
+                    <td>{listOf(run.changed_fields).length
+                      ? listOf(run.changed_fields).join(', ')
+                      : <span className="muted">none</span>}</td>
+                    <td>{run.alert ? <span className="chip high">Alert</span> : <span className="muted">—</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="card">
+            <div className="card-head">ALERTS</div>
+            <table>
+              <thead><tr><th>Domain</th><th>Field</th><th>Was</th><th>Now</th><th>At</th></tr></thead>
+              <tbody>
+                {alertRows.map(alert => (
+                  <tr key={alert.id}>
+                    <td className="mono">{alert.domain}</td><td>{alert.field}</td>
+                    <td className="mono">{alert.was}</td><td className="mono">{alert.now}</td>
+                    <td className="dim">{alert.at}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </>
   )
 }
 
-function Settings({role}){
-  if(role!=='ADMIN'){
-    return (<><PageHead title="Settings" sub="Admin only." /><div className="card"><div className="empty">The officer account cannot open Settings. This is enforced in the backend.</div></div></>)
+const CATEGORY_TITLES = {
+  domain: 'Domain & infrastructure',
+  content: 'Website content',
+  payment: 'Payment',
+  intel: 'Intelligence correlation'
+}
+
+function Settings({ role }) {
+  const isAdmin = role === 'ADMIN'
+  const load = useLoad(
+    () => (isAdmin ? api.settings() : Promise.resolve(null)),
+    [isAdmin],
+    () => (isAdmin ? demoSettings() : null)
+  )
+  const [weights, setWeights] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(null)
+  const data = load.data
+
+  useEffect(() => {
+    if (data && data.weights) setWeights({ ...data.weights })
+  }, [data])
+
+  if (!isAdmin) {
+    return (
+      <>
+        <PageHead title="Settings" sub="Admin only." />
+        <div className="card"><div className="empty">The officer account cannot open Settings. This is enforced in the backend.</div></div>
+      </>
+    )
   }
+
+  async function save() {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const result = await api.saveSettings({ weights })
+      setStatus({
+        kind: 'ok',
+        text: `Saved ${result.changed.join(', ')} · ${result.scores.domains_scored} domain scores recomputed.`
+      })
+      load.reload()
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'Settings were not saved.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <>
       <PageHead title="Settings" sub="Weights, risk bands and sources. Everything here is data, not code.">
-        <button className="btn primary">Save</button>
+        <button className="btn primary" onClick={save} disabled={busy || !weights}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
       </PageHead>
-      <div className="card">
-        <div className="card-head">FLAG WEIGHTS</div>
-        <table>
-          <thead><tr><th>Category</th><th>Default weight</th><th>Editable</th></tr></thead>
-          <tbody>
-            <tr><td>Domain &amp; infrastructure</td><td>8</td><td>yes</td></tr>
-            <tr><td>Website content</td><td>5</td><td>yes</td></tr>
-            <tr><td>Payment</td><td>7</td><td>yes</td></tr>
-            <tr><td>Intelligence correlation</td><td>6</td><td>yes</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div className="card">
-        <div className="card-head">RISK BANDS</div>
-        <table>
-          <thead><tr><th>Band</th><th>From</th><th>To</th></tr></thead>
-          <tbody>
-            <tr><td><span className="chip low">Low</span></td><td>0</td><td>30</td></tr>
-            <tr><td><span className="chip medium">Medium</span></td><td>30</td><td>55</td></tr>
-            <tr><td><span className="chip high">High</span></td><td>55</td><td>80</td></tr>
-            <tr><td><span className="chip critical">Critical</span></td><td>80</td><td>100</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div className="card">
-        <div className="card-head">BLACKLIST SOURCES</div>
-        <table>
-          <thead><tr><th>Source</th><th>Type</th><th>Last synced</th></tr></thead>
-          <tbody>
-            <tr><td>Internal NCRP history</td><td>Internal</td><td className="dim">2026-12-24 06:00</td></tr>
-            <tr><td>Cyber Crime Wing blocklist</td><td>Authorised</td><td className="dim">2026-12-24 06:00</td></tr>
-            <tr><td>Local threat feed (demo)</td><td>Authorised</td><td className="dim">2026-12-23 18:00</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <StatusLine status={status} />
+      {load.loading && <Loading label="settings" />}
+      {load.error && <LoadError label="settings" message={load.error} onRetry={load.reload} />}
+      {data && !load.loading && (
+        <>
+          <div className="card">
+            <div className="card-head">FLAG WEIGHTS<div className="right">1 to 20 · admin only</div></div>
+            <table>
+              <thead><tr><th>Category</th><th>Default weight</th><th>Editable</th></tr></thead>
+              <tbody>
+                {Object.keys(CATEGORY_TITLES).map(key => (
+                  <tr key={key}>
+                    <td>{CATEGORY_TITLES[key]}</td>
+                    <td>
+                      <input type="number" min="1" max="20" style={{ width: 80 }}
+                        value={weights && weights[key] != null ? weights[key] : ''}
+                        onChange={e => setWeights({ ...(weights || {}), [key]: Number(e.target.value) })} />
+                    </td>
+                    <td>yes</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="card">
+            <div className="card-head">RISK BANDS</div>
+            <table>
+              <thead><tr><th>Band</th><th>From</th><th>To</th></tr></thead>
+              <tbody>
+                {listOf(data.risk_bands).map(band => (
+                  <tr key={band.band}>
+                    <td><span className={'chip ' + band.band.toLowerCase()}>{band.band.charAt(0) + band.band.slice(1).toLowerCase()}</span></td>
+                    <td>{band.from}</td><td>{band.to}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="card">
+            <div className="card-head">BLACKLIST SOURCES</div>
+            <table>
+              <thead><tr><th>Source</th><th>Type</th><th>Last synced</th></tr></thead>
+              <tbody>
+                {listOf(data.blacklist_sources).map(source => (
+                  <tr key={source.source}>
+                    <td>{source.source}</td><td>{source.type || 'not available'}</td>
+                    <td className="dim">{source.last_synced || 'not available'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </>
   )
 }
 
-function Audit(){
-  const rows = [
-    ['2026-12-24 18:12','R. Priya','Opened case','CASE-2026-0142'],
-    ['2026-12-24 18:14','R. Priya','Parsed file','ncrp_daily_2026-12-24.xlsx'],
-    ['2026-12-24 18:42','system','Captured evidence','tneb-onlinebillpay.in'],
-    ['2026-12-24 18:44','system','Scored domain','tneb-onlinebillpay.in · 70%'],
-    ['2026-12-24 18:51','R. Priya','Verified classification','Fake government website'],
-    ['2026-12-24 18:53','R. Priya','Generated notice','tneb-onlinebillpay.in · DOCX, PDF'],
-    ['2026-12-24 19:02','K. Anand','Edited weights','payment 7 → 8'],
-    ['2026-12-24 19:03','K. Anand','Blocked action','attempted to open case · 403']
-  ]
+function Audit() {
+  const load = useLoad(() => api.audit({ limit: 200 }), [], demoAudit)
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(null)
+  const rows = rowsOf(load.data, 'audit')
+
+  async function exportCsv() {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const file = await api.exportAudit()
+      setStatus({ kind: 'ok', text: `Downloaded ${file.name} (${Math.round(file.size / 102.4) / 10} KB).` })
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'The export failed.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <>
       <PageHead title="Audit log" sub="Append only. No role can edit or delete an entry.">
-        <button className="btn">Export CSV</button>
+        <button className="btn" onClick={exportCsv} disabled={busy}>Export CSV</button>
       </PageHead>
-      <div className="card">
-        <table>
-          <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th></tr></thead>
-          <tbody>{rows.map((r,i)=><tr key={i}><td className="dim">{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td className="mono small">{r[3]}</td></tr>)}</tbody>
-        </table>
-      </div>
+      <StatusLine status={status} />
+      {load.loading && <Loading label="the audit log" />}
+      {load.error && <LoadError label="the audit log" message={load.error} onRetry={load.reload} />}
+      {!load.loading && !load.error && (
+        <div className="card">
+          <table>
+            <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th></tr></thead>
+            <tbody>
+              {rows.map((entry, index) => (
+                <tr key={entry.id || index}>
+                  <td className="dim">{entry.ts}</td>
+                  <td>{entry.actor}</td>
+                  <td>{entry.action}</td>
+                  <td className="mono small">{entry.entity}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   )
 }
 
-export default function App(){
-  const [user,setUser]=useState(null)
-  const [route,setRoute]=useState('cases')
-  const [domain,setDomain]=useState(null)
-  const [theme,setTheme]=useState(() => localStorage.getItem('cpw-theme') || 'light')
+export default function App() {
+  const [user, setUser] = useState(null)
+  const [route, setRoute] = useState('cases')
+  const [domain, setDomain] = useState(null)
+  const [theme, setTheme] = useState(() => localStorage.getItem('cpw-theme') || 'light')
+  const [offline, setOffline] = useState(false)
+  const [blocked403, setBlocked403] = useState(false)
+  const [model, setModel] = useState(demoStats.model)
 
-  useEffect(()=>{ localStorage.setItem('cpw-theme', theme); document.documentElement.setAttribute('data-theme', theme) },[theme])
+  useEffect(() => {
+    localStorage.setItem('cpw-theme', theme)
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
 
-  if(!user) return (
-    <div data-theme={theme} style={{height:'100%'}}>
-      <Login onLogin={(u)=>{ setUser(u); setRoute(u.role==='ADMIN'?'settings':'cases') }} />
-    </div>
-  )
+  useEffect(() => {
+    api.setUnauthorizedHandler(() => { setUser(null); setDomain(null) })
+    api.setForbiddenHandler(() => setBlocked403(true))
+  }, [])
 
-  const admin = user.role==='ADMIN'
-  const blocked = admin && ['inbox','complaints','cases','domains','graph','notices','monitoring'].includes(route)
+  useEffect(() => {
+    if (!user) return
+    api.settings()
+      .then(payload => { if (payload && payload.model && payload.model.name) setModel(payload.model.name) })
+      .catch(() => {})
+  }, [user])
+
+  if (!user) {
+    return (
+      <div data-theme={theme} style={{ height: '100%' }}>
+        <Login onLogin={(u, options) => {
+          setUser(u)
+          setRoute(u.role === 'ADMIN' ? 'settings' : 'cases')
+          setBlocked403(false)
+          setOffline(!!(options && options.offline))
+        }} />
+      </div>
+    )
+  }
+
+  const admin = user.role === 'ADMIN'
+  const blocked = blocked403 || (admin && CASE_ROUTES.includes(route))
 
   let body
-  if(blocked) body = (<><PageHead title="Not available to this role" sub="The administrator cannot open case data. This is enforced in the backend." /><div className="card"><div className="empty">403 · blocked for the admin role</div></div></>)
-  else if(domain) body = <DomainDetail name={domain} onBack={()=>setDomain(null)} />
-  else if(route==='inbox') body = <Inbox />
-  else if(route==='complaints') body = <Complaints />
-  else if(route==='cases') body = <Cases />
-  else if(route==='domains') body = <Domains onOpen={(d)=>setDomain(d)} />
-  else if(route==='graph') body = <Graph />
-  else if(route==='notices') body = <Notices />
-  else if(route==='monitoring') body = <Monitoring />
-  else if(route==='settings') body = <Settings role={user.role} />
+  if (blocked) {
+    body = (
+      <>
+        <PageHead title="Not available to this role" sub="The administrator cannot open case data. This is enforced in the backend." />
+        <div className="card"><div className="empty">403 · blocked for the {admin ? 'admin' : 'current'} role</div></div>
+      </>
+    )
+  } else if (domain) body = <DomainDetail name={domain} onBack={() => setDomain(null)} />
+  else if (route === 'inbox') body = <Inbox />
+  else if (route === 'complaints') body = <Complaints />
+  else if (route === 'cases') body = <Cases />
+  else if (route === 'domains') body = <Domains onOpen={d => setDomain(d)} />
+  else if (route === 'graph') body = <Graph />
+  else if (route === 'notices') body = <Notices />
+  else if (route === 'monitoring') body = <Monitoring />
+  else if (route === 'settings') body = <Settings role={user.role} />
   else body = <Audit />
 
   return (
     <div className="app" data-theme={theme}>
-      <Header user={user} theme={theme} setTheme={setTheme} onLogout={()=>{ setUser(null); setDomain(null) }} />
+      <Header user={user} theme={theme} setTheme={setTheme} model={model}
+        onLogout={() => {
+          api.logout().catch(() => {})
+          api.setToken(null)
+          setUser(null)
+          setDomain(null)
+          setBlocked403(false)
+        }} />
       <div className="notice">
         <span className="notice-tag">NOTICE</span>
         <span>Decision-support only. AI outputs are recommendations and need human verification.</span>
       </div>
+      {offline && (
+        <div className="notice" style={{ background: 'var(--amber-bg)', borderBottomColor: 'var(--amber-line)', color: 'var(--amber)' }}>
+          <span className="notice-tag">BACKEND NOT RUNNING</span>
+          <span>Showing the seeded demo data. Start the API on {api.BASE_URL} and sign in again to read the live records.</span>
+        </div>
+      )}
       <div className="body">
         <div className="side">
           <div className="side-label">WORKSPACE</div>
           <div className="nav">
-            {NAV.map(([k,label,g])=>(
-              <button key={k} className={route===k && !domain ? 'on':''}
-                onClick={()=>{ setDomain(null); setRoute(k) }}>
-                <span className="glyph">{g}</span>{label}
+            {NAV.map(([key, label, glyph]) => (
+              <button key={key} className={route === key && !domain ? 'on' : ''}
+                onClick={() => { setDomain(null); setBlocked403(false); setRoute(key) }}>
+                <span className="glyph">{glyph}</span>{label}
               </button>
             ))}
-            <button className={route==='audit'?'on':''} onClick={()=>{ setDomain(null); setRoute('audit') }}>
+            <button className={route === 'audit' ? 'on' : ''}
+              onClick={() => { setDomain(null); setBlocked403(false); setRoute('audit') }}>
               <span className="glyph">▦</span>Audit log
             </button>
           </div>
-          <div className="side-foot">Local only · no external requests<br/>Audit log · append-only</div>
+          <div className="side-foot">Local only · no external requests<br />Audit log · append-only</div>
         </div>
-        <div className="main">{body}</div>
+        <div className="main">
+          <NetContext.Provider value={setOffline}>{body}</NetContext.Provider>
+        </div>
       </div>
     </div>
   )

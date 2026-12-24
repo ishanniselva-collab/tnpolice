@@ -22,6 +22,10 @@ def notice_row(conn, n) -> dict:
                             "WHERE domain = ? ORDER BY id DESC LIMIT 1", (n["domain"],)).fetchone()
     hashes = [h for h in (evidence["screenshot_sha256"], evidence["html_sha256"])] if evidence else []
     hashes = [h for h in hashes if h]
+    verification = conn.execute(
+        "SELECT action, final_category, verifier, verified_at FROM verifications "
+        "WHERE domain = ? AND action IN ('accept','modify') AND final_category IS NOT NULL "
+        "ORDER BY verified_at DESC LIMIT 1", (n["domain"],)).fetchone()
     return {
         "id": n["id"],
         "domain": n["domain"],
@@ -36,6 +40,10 @@ def notice_row(conn, n) -> dict:
         "created_at": nv(n["created_at"]),
         "generated_by": nv(n["generated_by"]),
         "body": nv(n["body"]),
+        "verified": verification is not None,
+        "verified_category": nv(verification["final_category"]) if verification else "not available",
+        "verified_by": nv(verification["verifier"]) if verification else "not available",
+        "verified_at": nv(verification["verified_at"]) if verification else "not available",
     }
 
 
