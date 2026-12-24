@@ -34,6 +34,31 @@ and `app/` sit side by side).
 Open http://localhost:5173. The API is on http://localhost:8000, its interactive
 docs on http://localhost:8000/docs.
 
+## Run it as one service (this is what the deploy does)
+
+The same FastAPI process can serve the built front end, so a demo needs one
+process and one URL:
+
+    npm ci
+    npm run build
+    python3 -m venv .venv && source .venv/bin/activate
+    pip install -r requirements.txt
+    python3 seed.py
+    uvicorn app.serve:app --host 0.0.0.0 --port 8000    # or: ./start.sh
+
+Open http://127.0.0.1:8000. `dist/` is served at `/`, every other path falls
+back to `index.html`, and `/api/*` keeps answering as before. `app/serve.py` is
+the only new entry point: `app.main:app` is still the API on its own, and
+without a `dist/` build nothing changes, so the two-terminal flow above works
+exactly as it did.
+
+One container image does the same thing for a host:
+
+    docker build -t workbench . && docker run -p 8000:8000 workbench
+
+`DEPLOY.md` has the Render steps (free instance, no card), the cost, the two
+logins, and what resets (the SQLite file) plus how to re-seed.
+
 `python seed.py` rebuilds `data/workbench.db` from `data/demo/*.json` and is safe
 to re-run: it replaces the file, so the append-only audit log starts clean.
 
@@ -135,8 +160,11 @@ weights in `PUT /api/settings` and every domain score is recomputed.
 
 ## The front end is wired to this service
 
-`src/api.js` is the only place that talks to the API. Base URL
-`http://127.0.0.1:8000`; `POST /api/login` keeps the bearer token in the module
+`src/api.js` is the only place that talks to the API. The base URL is the
+page's own origin in a build (calls are `/api/...`, no host to configure) and
+`http://127.0.0.1:8000` under `npm run dev`; `VITE_API_BASE` overrides both, and
+an empty `VITE_API_BASE` in dev sends calls through the `/api` proxy in
+`vite.config.js` instead. `POST /api/login` keeps the bearer token in the module
 and every other call sends `Authorization: Bearer <token>`. One function per
 endpoint: `login`, `complaints`, `complaint`, `cases`, `case`, `domains`,
 `domain`, `graph`, `notices`, `monitoring`, `alerts`, `audit`, `settings`,

@@ -2,13 +2,13 @@
   {
     "domain": "tneb-onlinebillpay.in",
     "field": "Resolved IP",
-    "was": "103.87.42.19",
-    "now": "185.42.9.77",
+    "was": "185.42.9.77",
+    "now": "103.87.42.19",
     "at": "2026-12-24 06:00"
   },
   {
     "domain": "ebbill-tn-online.in",
-    "field": "Payment identifier",
+    "field": "Payment identifiers",
     "was": "tnebpay@ybl",
     "now": "ebpay@axl",
     "at": "2026-12-24 06:00"

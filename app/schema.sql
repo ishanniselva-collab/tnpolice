@@ -197,7 +197,9 @@ CREATE TABLE IF NOT EXISTS notices (
   body           TEXT,
   evidence_refs  TEXT,
   created_at     TEXT NOT NULL,
-  generated_by   TEXT
+  generated_by   TEXT,
+  docx_path      TEXT,
+  pdf_path       TEXT
 );
 
 CREATE TABLE IF NOT EXISTS monitoring_runs (
@@ -207,7 +209,10 @@ CREATE TABLE IF NOT EXISTS monitoring_runs (
   next_check     TEXT,
   changed_fields TEXT,
   alert          INTEGER NOT NULL DEFAULT 0,
-  checked_by     TEXT
+  checked_by     TEXT,
+  -- JSON of the eight watched fields as observed at this check. The next
+  -- re-check diffs against it, so a change is detected once and not repeated.
+  snapshot       TEXT
 );
 
 CREATE TABLE IF NOT EXISTS alerts (

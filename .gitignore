@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 data/workbench.db
 .DS_Store
+dist/

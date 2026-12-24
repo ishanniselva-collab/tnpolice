@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.config import DB_PATH, DEMO_DIR  # noqa: E402
 from app.db import connect, init_db, now_iso  # noqa: E402
+from app.routers.monitoring import observe  # noqa: E402
 from app.scoring import recompute_scores  # noqa: E402
 from app.security import hash_password  # noqa: E402
 
@@ -295,10 +296,15 @@ def main():
              "|".join(row["evidence_refs"]), row["created_at"], row["generated_by"]))
 
     for row in monitoring:
+        # The snapshot is what the last check saw. monitoring.json can override
+        # fields to show drift that a re-check will pick up and alert on.
+        snapshot = observe(conn, row["domain"])
+        snapshot.update(row.get("snapshot") or {})
         conn.execute("INSERT INTO monitoring_runs (domain, last_check, next_check, changed_fields,"
-                     " alert, checked_by) VALUES (?, ?, ?, ?, ?, ?)",
+                     " alert, checked_by, snapshot) VALUES (?, ?, ?, ?, ?, ?, ?)",
                      (row["domain"], row["last_check"], row["next_check"],
-                      ",".join(row["changed_fields"]), row["alert"], row["checked_by"]))
+                      ",".join(row["changed_fields"]), row["alert"], row["checked_by"],
+                      json.dumps(snapshot, sort_keys=True)))
 
     for row in alerts:
         conn.execute("INSERT INTO alerts (domain, field, was, now, at, acknowledged) "

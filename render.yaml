@@ -1,0 +1,27 @@
+# Render Blueprint: one Docker web service, one public URL, free instance type.
+#
+# Dashboard route: New -> Blueprint -> pick this repo (Render reads this file),
+# or New -> Web Service -> Language: Docker -> Instance Type: Free.
+services:
+  - type: web
+    name: cyber-patrolling-workbench
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DEMO_MODE
+        value: "1"
+      # PORT is set by Render (10000 by default) and read by start.sh; do not
+      # set it here. CPW_DB is set in the Dockerfile to /data/workbench.db.
+      #
+      # A Free instance cannot attach a persistent disk, so /data is wiped on
+      # every redeploy, restart and spin-down, and start.sh re-seeds on the
+      # next boot. On a paid instance, mount a disk at /data and the file
+      # survives - uncomment:
+      # disk:
+      #   name: workbench-data
+      #   mountPath: /data
+      #   sizeGB: 1

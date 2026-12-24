@@ -13,7 +13,7 @@ from . import llm
 from .config import BANNER, CORS_ORIGINS, DEMO_MODE, SERVICE_NAME, VERSION
 from .db import connect, get_setting, init_db
 from .routers import (audit, auth, cases, complaints, domains, exports, graph, monitoring,
-                      notices, settings, verifications)
+                      notices, settings, upload, verifications)
 
 
 @asynccontextmanager
@@ -32,8 +32,8 @@ app.add_middleware(
     expose_headers=["Content-Disposition"],
 )
 
-for module in (auth, complaints, cases, domains, graph, notices, monitoring, audit, settings,
-               verifications, exports):
+for module in (auth, upload, complaints, cases, domains, graph, notices, monitoring, audit,
+               settings, verifications, exports):
     app.include_router(module.router, prefix="/api")
 
 

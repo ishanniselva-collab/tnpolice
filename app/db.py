@@ -28,9 +28,27 @@ def init_db() -> None:
     conn = connect()
     try:
         conn.executescript(SCHEMA_PATH.read_text())
+        migrate(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+# Columns added after the first schema shipped. CREATE TABLE IF NOT EXISTS does
+# not touch a table that already exists, so an older data/workbench.db needs the
+# column added before the new code can read it.
+ADDED_COLUMNS = (
+    ("monitoring_runs", "snapshot", "TEXT"),
+    ("notices", "docx_path", "TEXT"),
+    ("notices", "pdf_path", "TEXT"),
+)
+
+
+def migrate(conn) -> None:
+    for table, column, decl in ADDED_COLUMNS:
+        present = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in present:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
 
 def get_db():

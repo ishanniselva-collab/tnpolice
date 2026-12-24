@@ -461,33 +461,195 @@ function StatusLine({ status }) {
   )
 }
 
+const MAPPING_FIELDS = [
+  ['text_column', 'Complaint text', true],
+  ['suspect_column', 'Suspect details', false],
+  ['district_column', 'District', false],
+  ['date_column', 'Received date', false]
+]
+
+function fileSize(bytes) {
+  if (!bytes && bytes !== 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  return `${Math.round(bytes / 102.4) / 10} KB`
+}
+
 function Inbox() {
-  const [parsed, setParsed] = useState(false)
+  const net = useContext(NetContext)
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [sheet, setSheet] = useState('')
+  const [mapping, setMapping] = useState({ text_column: '', suspect_column: '', district_column: '', date_column: '' })
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(null)
+  const [result, setResult] = useState(null)
+  const [dragging, setDragging] = useState(false)
+  const input = useRef(null)
+
+  function applyPreview(data) {
+    setPreview(data)
+    setSheet(data.sheet)
+    setMapping({
+      text_column: data.suggested.text_column || '',
+      suspect_column: data.suggested.suspect_column || '',
+      district_column: data.suggested.district_column || '',
+      date_column: data.suggested.date_column || ''
+    })
+  }
+
+  async function read(next, sheetName) {
+    if (!next) return
+    setFile(next)
+    setResult(null)
+    setStatus(null)
+    setBusy(true)
+    try {
+      const data = await api.uploadPreview(next, sheetName ? { sheet: sheetName } : {})
+      applyPreview(data)
+      setStatus({
+        kind: 'ok',
+        text: `${data.file} read · ${data.row_count} data rows · ${data.kind.toUpperCase()}${data.sheets.length > 1 ? ` · ${data.sheets.length} sheets` : ''}. Pick the columns, then Upload.`
+      })
+    } catch (error) {
+      if (error && error.name === 'NetworkError') net(true)
+      setPreview(null)
+      setStatus({ kind: 'err', text: (error && error.message) || 'That file could not be read.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function drop(event) {
+    event.preventDefault()
+    setDragging(false)
+    const next = event.dataTransfer.files && event.dataTransfer.files[0]
+    if (next) read(next)
+  }
+
+  async function upload() {
+    if (!file || !mapping.text_column) return
+    setBusy(true)
+    setStatus(null)
+    try {
+      const saved = await api.uploadFile(file, { sheet, mapping })
+      setResult(saved)
+      setStatus({
+        kind: 'ok',
+        text: `Wrote ${saved.inserted} complaint${saved.inserted === 1 ? '' : 's'} from ${saved.file}` +
+          `${saved.skipped ? ` · ${saved.skipped} row${saved.skipped === 1 ? '' : 's'} skipped` : ''} · ` +
+          `${saved.indicator_count} indicators extracted. They are in Complaints now.`
+      })
+    } catch (error) {
+      if (error && error.name === 'NetworkError') net(true)
+      setStatus({ kind: 'err', text: (error && error.message) || 'The upload was not written.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const headers = preview ? preview.headers : []
+
   return (
     <>
-      <PageHead title="Upload" sub="One complaint workbook for the day. The officer confirms what gets parsed.">
-        <button className="btn">Choose file</button>
-        <button className="btn primary" onClick={() => setParsed(true)}>Parse</button>
+      <PageHead title="Upload" sub="One complaint workbook for the day. The officer confirms which column is which before anything is written.">
+        <button className="btn" onClick={() => input.current && input.current.click()} disabled={busy}>Choose file</button>
+        <button className="btn primary" onClick={upload} disabled={busy || !file || !mapping.text_column}>
+          {busy ? 'Working…' : 'Upload'}
+        </button>
       </PageHead>
+      <StatusLine status={status} />
+      <input ref={input} type="file" accept=".csv,.xlsx" style={{ display: 'none' }}
+        onChange={event => { const next = event.target.files && event.target.files[0]; event.target.value = ''; read(next) }} />
+
       <div className="card">
-        <div className="card-head">SOURCE FILE<div className="right">ncrp_daily_2026-12-24.xlsx</div></div>
+        <div className="card-head">SOURCE FILE<div className="right">{file ? file.name : 'no file chosen'}</div></div>
         <div style={{ padding: 14 }}>
-          <dl className="kv">
-            <dt>Detected type</dt><dd>XLSX · sheet 1 of 1 · 40 data rows</dd>
-            <dt>Crime Additional Information</dt><dd>mapped to column F</dd>
-            <dt>Suspect details</dt><dd>mapped to column G</dd>
-            <dt>SHA-256</dt><dd className="mono">9f2c41a7be03d85c1e6b47f0a9d2c853b7e10fa6d4c29b8e7f3016a5d9c4b2e8</dd>
-            <dt>Status</dt><dd>{parsed ? <span className="chip green">Parsed</span> : <span className="chip">Awaiting parse</span>}</dd>
-          </dl>
+          {!file && (
+            <div className={'drop' + (dragging ? ' over' : '')}
+              onDragOver={event => { event.preventDefault(); setDragging(true) }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={drop}
+              onClick={() => input.current && input.current.click()}>
+              <strong>Drop a .csv or .xlsx here</strong>
+              <div className="muted small" style={{ marginTop: 6 }}>or click to choose one. Nothing leaves this machine.</div>
+            </div>
+          )}
+          {file && (
+            <dl className="kv">
+              <dt>File</dt><dd className="mono">{file.name}</dd>
+              <dt>Size</dt><dd>{fileSize(file.size)}</dd>
+              <dt>Detected type</dt>
+              <dd>{preview ? `${preview.kind.toUpperCase()} · ${preview.sheets.length} sheet${preview.sheets.length === 1 ? '' : 's'} · ${preview.row_count} data rows` : 'reading…'}</dd>
+              {preview && preview.sheets.length > 1 && (
+                <>
+                  <dt>Sheet</dt>
+                  <dd>
+                    <select style={{ width: 240 }} value={sheet} disabled={busy}
+                      onChange={event => read(file, event.target.value)}>
+                      {preview.sheets.map(name => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  </dd>
+                </>
+              )}
+              <dt>SHA-256</dt><dd className="mono">{preview ? shortHash(preview.sha256) : 'not available'}</dd>
+              <dt>Status</dt>
+              <dd>{result ? <span className="chip green">Imported</span>
+                : preview ? <span className="chip green">Read</span>
+                  : <span className="chip">Awaiting parse</span>}</dd>
+            </dl>
+          )}
         </div>
       </div>
-      {parsed && (
+
+      {preview && (
         <div className="card">
-          <div className="card-head">IMPORT SUMMARY</div>
+          <div className="card-head">COLUMN MAPPING<div className="right">Complaint text is required</div></div>
+          <div style={{ padding: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            {MAPPING_FIELDS.map(([key, label, required]) => (
+              <div className="field" key={key} style={{ marginBottom: 0 }}>
+                <label>{label}{required ? ' · required' : ' · optional'}</label>
+                <select value={mapping[key]} onChange={event => setMapping({ ...mapping, [key]: event.target.value })}>
+                  <option value="">{required ? 'Pick a column…' : 'not in this file'}</option>
+                  {headers.map(header => <option key={header} value={header}>{header}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+          <div style={{ padding: '0 14px 14px' }}>
+            <div style={{ fontSize: 10, letterSpacing: '.07em', color: 'var(--fg3)', marginBottom: 6 }}>
+              FIRST {Math.min(preview.preview.length, 8)} ROWS
+            </div>
+            <table>
+              <thead><tr>{headers.map(header => <th key={header}>{header}</th>)}</tr></thead>
+              <tbody>
+                {preview.preview.map((line, index) => (
+                  <tr key={index}>{line.map((cell, cellIndex) => (
+                    <td key={cellIndex} className="dim" style={{ maxWidth: 260 }}>{cell || <span className="muted">empty</span>}</td>
+                  ))}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {result && (
+        <div className="card">
+          <div className="card-head">IMPORT SUMMARY<div className="right">{result.source_file} · sheet {result.sheet}</div></div>
           <table>
-            <thead><tr><th>Rows read</th><th>Rejected</th><th>Indicators extracted</th><th>Warnings</th></tr></thead>
-            <tbody><tr><td>40</td><td>1 · missing complaint ID</td><td>146</td><td>2 · district name not recognised</td></tr></tbody>
+            <thead><tr><th>Rows written</th><th>Skipped</th><th>Indicators extracted</th><th>Complaint ids</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>{result.inserted}</td>
+                <td>{result.skipped}{listOf(result.skipped_rows).length ? ` · row ${listOf(result.skipped_rows)[0].row}: ${listOf(result.skipped_rows)[0].reason}` : ''}</td>
+                <td>{result.indicator_count}</td>
+                <td className="mono small">{listOf(result.ids).join(', ')}</td>
+              </tr>
+            </tbody>
           </table>
+          {listOf(result.warnings).length > 0 && (
+            <div style={{ padding: '8px 14px', color: 'var(--amber)', fontSize: 11 }}>{listOf(result.warnings).join(' · ')}</div>
+          )}
         </div>
       )}
     </>
@@ -555,9 +717,9 @@ function Complaints() {
 const KEY_TYPES = ['UPI ID', 'Domain', 'Resolved IP', 'Telegram', 'Phone', 'Nameserver', 'Complaint']
 const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 
-function Cases() {
+function Cases({ initialCase }) {
   const [version, setVersion] = useState(0)
-  const [sel, setSel] = useState(null)
+  const [sel, setSel] = useState(initialCase || null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState(null)
   const [showForm, setShowForm] = useState(false)
@@ -1041,14 +1203,36 @@ function layoutGraph(nodes, edges) {
   return { placed, lines, height }
 }
 
-function Graph() {
+const GRAPH_FILTERS = [
+  ['domain', 'Domains'],
+  ['ip', 'IPs'],
+  ['payment', 'Payment identifiers'],
+  ['complaint', 'Complaints']
+]
+
+function Graph({ onOpenCase }) {
   const load = useLoad(() => api.graph(), [], demoGraph)
   const data = load.data
   const nodes = listOf(data && data.nodes)
   const edges = listOf(data && data.edges)
   const counts = (data && data.counts) || {}
   const cluster = data && data.cluster
-  const { placed, lines, height } = useMemo(() => layoutGraph(nodes, edges), [data])
+  const [hidden, setHidden] = useState(() => new Set())
+  const [selected, setSelected] = useState(null)
+
+  const shown = nodes.filter(node => !hidden.has(node.type))
+  const shownIds = new Set(shown.map(node => node.id))
+  const shownEdges = edges.filter(edge => shownIds.has(edge.source) && shownIds.has(edge.target))
+  const { placed, lines, height } = useMemo(() => layoutGraph(shown, shownEdges), [data, hidden])
+
+  function toggle(type) {
+    setHidden(current => {
+      const next = new Set(current)
+      if (next.has(type)) next.delete(type)
+      else next.add(type)
+      return next
+    })
+  }
 
   if (load.loading) {
     return (
@@ -1073,6 +1257,8 @@ function Graph() {
   nodes.forEach(node => { typeOf[node.id] = node.type })
   const identifierType = {}
   nodes.forEach(node => { identifierType[node.id] = node.identifier_type || '' })
+  const byId = {}
+  nodes.forEach(node => { byId[node.id] = node })
 
   const clusterDomains = cluster ? listOf(cluster.domains) : []
   const linkedComplaints = cluster
@@ -1088,37 +1274,100 @@ function Graph() {
     return 'complaint'
   }
 
+  const selectedNode = selected ? byId[selected] : null
+  const neighbours = selected
+    ? Array.from(new Set(edges
+      .filter(edge => edge.source === selected || edge.target === selected)
+      .map(edge => (edge.source === selected ? edge.target : edge.source))))
+    : []
+
+  const details = []
+  if (selectedNode) {
+    details.push(['Node', selectedNode.type])
+    if (selectedNode.type === 'domain') details.push(['Risk', selectedNode.status_risk || 'not available'])
+    if (selectedNode.type === 'ip') details.push(['Hosting', selectedNode.hosting || 'not available'])
+    if (selectedNode.type === 'payment') details.push(['Identifier type', selectedNode.identifier_type || 'not available'])
+    if (selectedNode.type === 'complaint') details.push(['Received', selectedNode.received_date || 'not available'])
+    details.push(['Connections', neighbours.length])
+  }
+
   return (
     <>
       <PageHead title="Graph" sub="Domains, IPs, payment identifiers and complaints, linked by shared hosting, nameserver, redirect and payment use.">
-        <button className="btn">Domains {counts.domains || 0}</button><button className="btn">IPs {counts.ips || 0}</button>
-        <button className="btn">Payment identifiers {counts.payment_identifiers || 0}</button>
-        <button className="btn">Complaints {counts.complaints || 0}</button>
+        {GRAPH_FILTERS.map(([type, label]) => (
+          <button key={type} className={'btn filter' + (hidden.has(type) ? ' off' : '')}
+            aria-pressed={!hidden.has(type)}
+            title={hidden.has(type) ? `Show ${label.toLowerCase()}` : `Hide ${label.toLowerCase()}`}
+            onClick={() => toggle(type)}>
+            {label} {counts[type === 'payment' ? 'payment_identifiers' : type === 'domain' ? 'domains' : type === 'ip' ? 'ips' : 'complaints'] || 0}
+          </button>
+        ))}
       </PageHead>
       <div className="two">
         <div className="graph-wrap">
-          <svg viewBox={`0 0 620 ${height}`} style={{ width: '100%', height: Math.max(420, height), display: 'block' }}>
-            {lines.map(([from, to, edge], index) => (
-              <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="var(--line)" strokeWidth="1.4" />
-            ))}
-            {nodes.map(node => (
-              <g key={node.id}>
-                <circle cx={placed[node.id].x} cy={placed[node.id].y} r={node.type === 'complaint' ? 6 : 8}
-                  fill={node.type === 'complaint' ? colour(node.type) : 'var(--bg)'}
-                  stroke={colour(node.type)} strokeWidth="1.6" />
-                <text x={placed[node.id].x} y={placed[node.id].y - 14} fontSize="9.5" textAnchor="middle" fill="var(--fg2)">{node.label}</text>
-              </g>
-            ))}
-          </svg>
+          {shown.length === 0 && <div className="empty">Every node type is filtered out. Turn one back on.</div>}
+          {shown.length > 0 && (
+            <svg viewBox={`0 0 620 ${height}`} style={{ width: '100%', height: Math.max(420, height), display: 'block' }}>
+              {lines.map(([from, to, edge], index) => (
+                <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+                  stroke={selected && (edge.source === selected || edge.target === selected) ? 'var(--fg2)' : 'var(--line)'}
+                  strokeWidth={selected && (edge.source === selected || edge.target === selected) ? 2 : 1.4} />
+              ))}
+              {shown.map(node => (
+                <g key={node.id} onClick={() => setSelected(node.id)} style={{ cursor: 'pointer' }}>
+                  <circle cx={placed[node.id].x} cy={placed[node.id].y} r={16} fill="transparent" />
+                  {selected === node.id && (
+                    <circle cx={placed[node.id].x} cy={placed[node.id].y} r={13}
+                      fill="none" stroke="var(--fg)" strokeWidth="1" strokeDasharray="2 2" />
+                  )}
+                  <circle cx={placed[node.id].x} cy={placed[node.id].y} r={node.type === 'complaint' ? 6 : 8}
+                    fill={node.type === 'complaint' ? colour(node.type) : 'var(--bg)'}
+                    stroke={colour(node.type)} strokeWidth={selected === node.id ? 3 : 1.6} />
+                  <text x={placed[node.id].x} y={placed[node.id].y - 14} fontSize="9.5" textAnchor="middle"
+                    fill={selected === node.id ? 'var(--fg)' : 'var(--fg2)'}
+                    fontWeight={selected === node.id ? 600 : 400}>{node.label}</text>
+                </g>
+              ))}
+            </svg>
+          )}
           <div className="legend">
             <span><i style={{ background: 'var(--fg)' }} />Domain</span>
             <span><i style={{ background: 'var(--fg2)' }} />IP</span>
             <span><i style={{ background: 'var(--amber)' }} />Payment identifier</span>
             <span><i style={{ background: 'var(--fg3)' }} />Complaint</span>
-            <span style={{ marginLeft: 'auto' }}>Solid line: shared hosting or payment use</span>
+            <span style={{ marginLeft: 'auto' }}>{shown.length} of {nodes.length} nodes shown · click a node for its details</span>
           </div>
         </div>
         <div>
+          <div className="card">
+            <div className="card-head">SELECTED NODE<div className="right">{selectedNode ? labelFor(selectedNode.id) : 'nothing selected'}</div></div>
+            {selectedNode ? (
+              <div style={{ padding: 14 }}>
+                <div className="mono" style={{ fontSize: 12.5, wordBreak: 'break-all' }}>{selectedNode.label}</div>
+                <div className="row-flex" style={{ marginTop: 8, gap: 6 }}>
+                  <span className="chip">{labelFor(selectedNode.id)}</span>
+                  {selectedNode.status_risk && <Chip level={selectedNode.status_risk} />}
+                </div>
+                <dl className="kv" style={{ marginTop: 12 }}>
+                  {details.map(([key, value]) => <React.Fragment key={key}><dt>{key}</dt><dd>{value}</dd></React.Fragment>)}
+                </dl>
+                {neighbours.length > 0 && (
+                  <>
+                    <div style={{ fontSize: 10, letterSpacing: '.07em', color: 'var(--fg3)', margin: '14px 0 6px' }}>
+                      LINKED NODES
+                    </div>
+                    <div className="pills">
+                      {neighbours.map(id => (
+                        <button key={id} className="pill" onClick={() => setSelected(id)}>{id}</button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="empty">Click a node in the graph to see what it is and what it is linked to.</div>
+            )}
+          </div>
           <div className="card">
             <div className="card-head">CLUSTER {cluster ? cluster.id : ''}<div className="right">AI recommendation</div></div>
             <div style={{ padding: 14 }}>
@@ -1133,7 +1382,11 @@ function Graph() {
                     <dt>Complaints</dt><dd>{linkedComplaints.length}</dd>
                     <dt>Case</dt><dd className="mono">{cluster.case_id || 'not available'}</dd>
                   </dl>
-                  <button className="btn primary" style={{ width: '100%', marginTop: 12 }}>Open case</button>
+                  <button className="btn primary" style={{ width: '100%', marginTop: 12 }}
+                    disabled={!cluster.case_id || !onOpenCase}
+                    onClick={() => onOpenCase && onOpenCase(cluster.case_id)}>
+                    Open case
+                  </button>
                 </>
               ) : <div className="muted small">No cluster in this dataset.</div>}
             </div>
@@ -1143,7 +1396,7 @@ function Graph() {
             <table>
               <tbody>
                 {memberRows.map(id => (
-                  <tr key={id}>
+                  <tr key={id} onClick={() => setSelected(id)}>
                     <td className="mono small">{id}</td>
                     <td className="muted small" style={{ textAlign: 'right' }}>{labelFor(id)}</td>
                   </tr>
@@ -1169,19 +1422,27 @@ function Notices() {
     || rows[0]
     || null
 
-  async function generate(notice) {
+  // Generate writes the .docx and the .pdf on the server, then the browser
+  // saves the format that was asked for. A blocked domain comes back as a 409
+  // with the reason, and that reason is what the officer sees.
+  async function deliver(notice, format) {
     setBusy(true)
     setStatus(null)
     try {
       const result = await api.generateNotice(notice.domain)
+      const file = await api.downloadNotice(notice.domain, format)
       setStatus({
         kind: 'ok',
-        text: `Draft generated for ${notice.domain} · ${result.status} · ${fmtStamp(result.created_at)}.`
+        text: `Downloaded ${file.name} (${fileSize(file.size)}) for ${notice.domain} · ${result.category} · ${fmtStamp(result.created_at)}.`
       })
       setSelected(notice.domain)
       setVersion(v => v + 1)
     } catch (error) {
-      setStatus({ kind: 'err', text: (error && error.message) || 'The notice was not generated.' })
+      const blocked = error && error.status === 409
+      setStatus({
+        kind: 'err',
+        text: (blocked ? 'Blocked: ' : '') + ((error && error.message) || 'The notice was not generated.')
+      })
     } finally {
       setBusy(false)
     }
@@ -1196,11 +1457,10 @@ function Notices() {
       {!list.loading && !list.error && (
         <div className="card">
           <table>
-            <thead><tr><th>Domain</th><th>Verified category</th><th>Evidence</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Domain</th><th>Verified category</th><th>Evidence</th><th>Files</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {rows.map(n => {
                 const ready = n.status === 'ready'
-                const canGenerate = ready || n.verified
                 return (
                   <tr key={n.domain} style={current && current.domain === n.domain ? { background: 'var(--bg3)' } : {}}>
                     <td className="mono">{n.domain}</td>
@@ -1208,13 +1468,21 @@ function Notices() {
   : n.verified ? n.verified_category
   : <span className="muted">Not verified</span>}</td>
                     <td>{n.evidence ? `${n.evidence.files} files · ${n.evidence.hashes} hashes` : '—'}</td>
+                    <td className="small">
+                      {n.files && (n.files.docx || n.files.pdf) ? (
+                        <>
+                          {n.files.docx ? <span className="chip green">DOCX</span> : <span className="muted">docx —</span>}{' '}
+                          {n.files.pdf ? <span className="chip green">PDF</span> : <span className="muted">pdf —</span>}
+                        </>
+                      ) : <span className="muted">not written</span>}
+                    </td>
                     <td>{ready ? <span className="chip green">Ready</span>
                       : n.verified ? <span className="chip">Verified</span>
                       : <span className="chip">Blocked</span>}</td>
                     <td style={{ textAlign: 'right' }}>
                       <button className="btn sm" onClick={() => setSelected(n.domain)} disabled={!ready}>Preview</button>{' '}
-                      <button className="btn sm" onClick={() => generate(n)} disabled={busy || !canGenerate}>DOCX</button>{' '}
-                      <button className="btn sm" onClick={() => generate(n)} disabled={busy || !canGenerate}>PDF</button>
+                      <button className="btn sm" onClick={() => deliver(n, 'docx')} disabled={busy}>DOCX</button>{' '}
+                      <button className="btn sm" onClick={() => deliver(n, 'pdf')} disabled={busy}>PDF</button>
                     </td>
                   </tr>
                 )
@@ -1244,19 +1512,85 @@ function Notices() {
 }
 
 function Monitoring() {
-  const runs = useLoad(() => api.monitoring(), [], demoMonitoring)
-  const changes = useLoad(() => api.alerts(), [], demoAlerts)
+  const [version, setVersion] = useState(0)
+  const runs = useLoad(() => api.monitoring(), [version], demoMonitoring)
+  const changes = useLoad(() => api.alerts(), [version], demoAlerts)
   const exporter = useExport('alerts')
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(null)
+  const [batch, setBatch] = useState(null)
   const runRows = rowsOf(runs.data, 'runs')
   const alertRows = rowsOf(changes.data, 'alerts')
+  const watched = listOf(runs.data && runs.data.watched_fields)
+
+  function report(result, label) {
+    const changed = listOf(result.changed_fields)
+    setBatch(result)
+    setStatus({
+      kind: 'ok',
+      text: changed.length
+        ? `${label}: ${changed.join(', ')} changed · ${result.alerts_created} alert${result.alerts_created === 1 ? '' : 's'} raised at ${result.checked_at}.`
+        : `${label}: no change since the last check at ${result.checked_at}.`
+    })
+    setVersion(v => v + 1)
+  }
+
+  async function recheckAll() {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const result = await api.recheckAll()
+      setBatch(result)
+      setStatus({
+        kind: 'ok',
+        text: `${result.domains} domains re-checked · ${result.changed_domains} changed · ${result.alerts_created} alerts raised.`
+      })
+      setVersion(v => v + 1)
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'The re-check did not run.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function recheckOne(domain) {
+    setBusy(true)
+    setStatus(null)
+    try {
+      report(await api.recheck(domain), domain)
+    } catch (error) {
+      setStatus({ kind: 'err', text: (error && error.message) || 'The re-check did not run.' })
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <>
       <PageHead title="Monitoring" sub="Watched domains, with the last check, the next check and what changed.">
         <button className="btn" onClick={() => exporter.run('csv')} disabled={exporter.busy}>Export CSV</button>
-        <button className="btn primary">Re-check all</button>
+        <button className="btn primary" onClick={recheckAll} disabled={busy}>
+          {busy ? 'Re-checking…' : 'Re-check all'}
+        </button>
       </PageHead>
-      <StatusLine status={exporter.status} />
+      <StatusLine status={status} />
+      {batch && batch.changes && (
+        <div className="card">
+          <div className="card-head">THIS RE-CHECK · {batch.domain}<div className="right">{batch.checked_at}</div></div>
+          <table>
+            <thead><tr><th>Field</th><th>Was</th><th>Now</th></tr></thead>
+            <tbody>
+              {listOf(batch.changes).map(change => (
+                <tr key={change.field}>
+                  <td>{change.field}</td>
+                  <td className="mono dim" style={{ maxWidth: 230, wordBreak: 'break-all' }}>{change.was}</td>
+                  <td className="mono" style={{ maxWidth: 230, wordBreak: 'break-all' }}>{change.now}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {(runs.loading || changes.loading) && <Loading label="monitoring" />}
       {(runs.error || changes.error) && (
         <LoadError label="monitoring" message={runs.error || changes.error}
@@ -1265,11 +1599,12 @@ function Monitoring() {
       {!runs.loading && !changes.loading && !runs.error && !changes.error && (
         <>
           <div className="card">
+            <div className="card-head">WATCHLIST<div className="right">{watched.length || 8} fields watched · IP, DNS, nameservers, registrar, certificate, content hash, gateway, payment identifiers</div></div>
             <table>
-              <thead><tr><th>Domain</th><th>Last check</th><th>Next check</th><th>Changed fields</th><th>Alert</th></tr></thead>
+              <thead><tr><th>Domain</th><th>Last check</th><th>Next check</th><th>Changed fields</th><th>Alert</th><th>Checked by</th><th></th></tr></thead>
               <tbody>
-                {runRows.map(run => (
-                  <tr key={run.domain}>
+                {runRows.map((run, index) => (
+                  <tr key={run.domain + run.last_check + index}>
                     <td className="mono">{run.domain}</td>
                     <td className="dim">{run.last_check}</td>
                     <td className="dim">{run.next_check}</td>
@@ -1277,21 +1612,26 @@ function Monitoring() {
                       ? listOf(run.changed_fields).join(', ')
                       : <span className="muted">none</span>}</td>
                     <td>{run.alert ? <span className="chip high">Alert</span> : <span className="muted">—</span>}</td>
+                    <td className="dim small">{run.checked_by}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button className="btn sm" onClick={() => recheckOne(run.domain)} disabled={busy}>Re-check</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="card">
-            <div className="card-head">ALERTS</div>
+            <div className="card-head">ALERTS<div className="right">{alertRows.length} raised · one per changed field</div></div>
             <table>
               <thead><tr><th>Domain</th><th>Field</th><th>Was</th><th>Now</th><th>At</th></tr></thead>
               <tbody>
                 {alertRows.map(alert => (
                   <tr key={alert.id}>
                     <td className="mono">{alert.domain}</td><td>{alert.field}</td>
-                    <td className="mono">{alert.was}</td><td className="mono">{alert.now}</td>
-                    <td className="dim">{alert.at}</td>
+                    <td className="mono dim" style={{ maxWidth: 220, wordBreak: 'break-all' }}>{alert.was}</td>
+                    <td className="mono" style={{ maxWidth: 220, wordBreak: 'break-all' }}>{alert.now}</td>
+                    <td className="dim" style={{ whiteSpace: 'nowrap' }}>{fmtStamp(alert.at) || alert.at}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1469,6 +1809,7 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [route, setRoute] = useState('cases')
   const [domain, setDomain] = useState(null)
+  const [caseId, setCaseId] = useState(null)
   const [theme, setTheme] = useState(() => localStorage.getItem('cpw-theme') || 'light')
   const [offline, setOffline] = useState(false)
   const [blocked403, setBlocked403] = useState(false)
@@ -1518,9 +1859,9 @@ export default function App() {
   } else if (domain) body = <DomainDetail name={domain} onBack={() => setDomain(null)} />
   else if (route === 'inbox') body = <Inbox />
   else if (route === 'complaints') body = <Complaints />
-  else if (route === 'cases') body = <Cases />
+  else if (route === 'cases') body = <Cases key={caseId || 'cases'} initialCase={caseId} />
   else if (route === 'domains') body = <Domains onOpen={d => setDomain(d)} />
-  else if (route === 'graph') body = <Graph />
+  else if (route === 'graph') body = <Graph onOpenCase={id => { setCaseId(id); setDomain(null); setBlocked403(false); setRoute('cases') }} />
   else if (route === 'notices') body = <Notices />
   else if (route === 'monitoring') body = <Monitoring />
   else if (route === 'settings') body = <Settings role={user.role} />
@@ -1543,7 +1884,7 @@ export default function App() {
       {offline && (
         <div className="notice" style={{ background: 'var(--amber-bg)', borderBottomColor: 'var(--amber-line)', color: 'var(--amber)' }}>
           <span className="notice-tag">BACKEND NOT RUNNING</span>
-          <span>Showing the seeded demo data. Start the API on {api.BASE_URL} and sign in again to read the live records.</span>
+          <span>Showing the seeded demo data. The API at {api.BASE_LABEL} is not answering; start it and sign in again to read the live records.</span>
         </div>
       )}
       <div className="body">
@@ -1552,12 +1893,12 @@ export default function App() {
           <div className="nav">
             {NAV.map(([key, label, glyph]) => (
               <button key={key} className={route === key && !domain ? 'on' : ''}
-                onClick={() => { setDomain(null); setBlocked403(false); setRoute(key) }}>
+                onClick={() => { setDomain(null); setCaseId(null); setBlocked403(false); setRoute(key) }}>
                 <span className="glyph">{glyph}</span>{label}
               </button>
             ))}
             <button className={route === 'audit' ? 'on' : ''}
-              onClick={() => { setDomain(null); setBlocked403(false); setRoute('audit') }}>
+              onClick={() => { setDomain(null); setCaseId(null); setBlocked403(false); setRoute('audit') }}>
               <span className="glyph">▦</span>Audit log
             </button>
           </div>

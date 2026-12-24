@@ -8,7 +8,14 @@
       "Certificate"
     ],
     "alert": 1,
-    "checked_by": "system"
+    "checked_by": "system",
+    "snapshot": {
+      "nameservers": [
+        "ns2.hostbase.co"
+      ],
+      "certificate": "ZeroSSL RSA Domain Secure",
+      "content_hash": "1c9d5b1a6d2f47c3a8e0b5d94f21c7e83a6b0d5c9e4f1a2b7c8d3e6f0a1b2c4d"
+    }
   },
   {
     "domain": "tgnov-eb-pay.in",
@@ -23,10 +30,16 @@
     "last_check": "2026-12-24 06:00",
     "next_check": "2026-12-25 06:00",
     "changed_fields": [
-      "Payment identifier"
+      "Payment identifiers"
     ],
     "alert": 1,
-    "checked_by": "system"
+    "checked_by": "system",
+    "snapshot": {
+      "payment_identifiers": [
+        "ebpay@axl"
+      ],
+      "gateway": "RazorpayX"
+    }
   },
   {
     "domain": "quickloan-apply.in",

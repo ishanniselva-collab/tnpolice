@@ -1,0 +1,16 @@
+.git
+.gitignore
+node_modules
+dist
+.venv
+venv
+__pycache__
+*.pyc
+*.pyo
+data/workbench.db
+*.db
+.DS_Store
+npm-debug.log*
+README.md
+REQUIREMENTS.md
+DEPLOY.md

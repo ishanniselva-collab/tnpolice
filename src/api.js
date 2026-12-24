@@ -3,7 +3,22 @@
 // every other call. Nothing here falls back to demo data: the screens do that,
 // so an unreachable backend is visible rather than silent.
 
-export const BASE_URL = 'http://127.0.0.1:8000'
+// Where the API lives. In a build the FastAPI service also serves the front
+// end, so the default is the page's own origin and every call is /api/...
+// there is no host to hardcode and nothing to configure.
+//   npm run dev       -> http://127.0.0.1:8000 (the two-terminal flow)
+//   npm run build     -> same origin, i.e. BASE_URL is '' and calls are /api/...
+//   VITE_API_BASE=... -> that value, for a build served from somewhere else
+// An empty VITE_API_BASE in .env keeps same-origin in dev too, which the /api
+// proxy in vite.config.js forwards to uvicorn.
+const configuredBase = import.meta.env.VITE_API_BASE
+export const BASE_URL = configuredBase !== undefined
+  ? String(configuredBase).replace(/\/+$/, '')
+  : (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')
+
+// What to print when a call fails: same-origin has no host of its own.
+export const BASE_LABEL = BASE_URL ||
+  (typeof window !== 'undefined' ? window.location.origin : 'this server')
 
 let token = null
 let onUnauthorized = null
@@ -40,20 +55,18 @@ function readDetail(payload) {
 }
 
 async function request(path, options = {}) {
-  const { method = 'GET', body, quiet = false, raw = false } = options
+  const { method = 'GET', body, form, quiet = false, raw = false } = options
   const headers = {}
+  // FormData carries its own boundary, so the header is only set for JSON.
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
+  const payload = form !== undefined ? form : body === undefined ? undefined : JSON.stringify(body)
 
   let response
   try {
-    response = await fetch(BASE_URL + path, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body)
-    })
+    response = await fetch(BASE_URL + path, { method, headers, body: payload })
   } catch (error) {
-    throw new NetworkError(`Backend not reachable at ${BASE_URL}`)
+    throw new NetworkError(`Backend not reachable at ${BASE_LABEL}`)
   }
 
   if (!response.ok) {
@@ -119,12 +132,43 @@ export function saveSettings(changes) {
   return request('/api/settings', { method: 'PUT', body: changes })
 }
 
+// upload: one call with dryRun to see the sheets, headers and sample rows, then
+// one with the column mapping to write the complaints.
+function uploadForm(file, options = {}) {
+  const { sheet, mapping = {}, dryRun = false, category, defaultDistrict } = options
+  const form = new FormData()
+  form.append('file', file, file.name)
+  if (sheet) form.append('sheet', sheet)
+  Object.entries(mapping).forEach(([key, value]) => { if (value) form.append(key, value) })
+  if (category) form.append('category', category)
+  if (defaultDistrict) form.append('default_district', defaultDistrict)
+  form.append('dry_run', dryRun ? '1' : '0')
+  return form
+}
+
+export function uploadPreview(file, options = {}) {
+  return request('/api/upload', { method: 'POST', form: uploadForm(file, { ...options, dryRun: true }), quiet: true })
+}
+export function uploadFile(file, options = {}) {
+  return request('/api/upload', { method: 'POST', form: uploadForm(file, { ...options, dryRun: false }), quiet: true })
+}
+
 // writes
 export function verify(payload) {
   return request('/api/verifications', { method: 'POST', body: payload, quiet: true })
 }
 export function generateNotice(domainName) {
   return request(`/api/notices/${enc(domainName)}/generate`, { method: 'POST', quiet: true })
+}
+export function downloadNotice(domainName, format = 'pdf') {
+  return download(`/api/notices/${enc(domainName)}/download?format=${format}`,
+    `notice-${domainName}.${format}`)
+}
+export function recheck(domainName) {
+  return request(`/api/monitoring/${enc(domainName)}/recheck`, { method: 'POST', quiet: true })
+}
+export function recheckAll() {
+  return request('/api/monitoring/recheck', { method: 'POST', quiet: true })
 }
 export function createCase(payload) {
   return request('/api/cases', { method: 'POST', body: payload, quiet: true })
@@ -172,11 +216,12 @@ export function exportAudit() {
 
 // One object, so callers can use api.case(id) the way the endpoint list reads.
 const api = {
-  BASE_URL, ApiError, NetworkError,
+  BASE_URL, BASE_LABEL, ApiError, NetworkError,
   login, me, logout, health,
   complaints, complaint, cases, case: caseById, domains, domain, graph,
   notices, monitoring, alerts, audit, settings, saveSettings,
-  verify, generateNotice, createCase, mergeCase, splitCase,
+  uploadPreview, uploadFile,
+  verify, generateNotice, downloadNotice, recheck, recheckAll, createCase, mergeCase, splitCase,
   download, exportTable, exportAudit,
   setToken, getToken, setUnauthorizedHandler, setForbiddenHandler
 }
