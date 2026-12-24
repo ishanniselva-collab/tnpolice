@@ -1,0 +1,74 @@
+[
+  [
+    "2026-12-24 18:12",
+    "R. Priya",
+    "officer",
+    "Opened case",
+    "CASE-2026-0142",
+    null,
+    "ok"
+  ],
+  [
+    "2026-12-24 18:14",
+    "R. Priya",
+    "officer",
+    "Parsed file",
+    "ncrp_daily_2026-12-24.xlsx",
+    "40 rows, 1 rejected",
+    "ok"
+  ],
+  [
+    "2026-12-24 18:42",
+    "system",
+    "system",
+    "Captured evidence",
+    "tneb-onlinebillpay.in",
+    "GET and render only",
+    "ok"
+  ],
+  [
+    "2026-12-24 18:44",
+    "system",
+    "system",
+    "Scored domain",
+    "tneb-onlinebillpay.in",
+    "55% \u00b7 HIGH",
+    "ok"
+  ],
+  [
+    "2026-12-24 18:51",
+    "R. Priya",
+    "officer",
+    "Verified classification",
+    "tneb-onlinebillpay.in",
+    "accept \u00b7 Fake government website",
+    "ok"
+  ],
+  [
+    "2026-12-24 18:53",
+    "R. Priya",
+    "officer",
+    "Generated notice",
+    "tneb-onlinebillpay.in",
+    "Section 79(3)(b) \u00b7 DOCX, PDF",
+    "ok"
+  ],
+  [
+    "2026-12-24 19:02",
+    "K. Anand",
+    "admin",
+    "Opened settings",
+    "settings",
+    "flag weights, risk bands and blacklist sources",
+    "ok"
+  ],
+  [
+    "2026-12-24 19:03",
+    "K. Anand",
+    "admin",
+    "Blocked action",
+    "CASE-2026-0142",
+    "attempted to open case \u00b7 403",
+    "denied"
+  ]
+]

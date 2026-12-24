@@ -1,0 +1,82 @@
+[
+  {
+    "id": "CASE-2026-0142",
+    "shared_key": "vidyasri.pay@okhdfcbank",
+    "key_type": "UPI ID",
+    "risk_level": "HIGH",
+    "complaint_count": 3,
+    "indicator_count": 9,
+    "last_complaint": "2026-12-24",
+    "domains": [
+      "tneb-onlinebillpay.in",
+      "tgnov-eb-pay.in",
+      "ebbill-tn-online.in"
+    ],
+    "note": "3 complaints · 3 districts"
+  },
+  {
+    "id": "CASE-2026-0139",
+    "shared_key": "quickloan-apply.in",
+    "key_type": "Domain",
+    "risk_level": "CRITICAL",
+    "complaint_count": 2,
+    "indicator_count": 7,
+    "last_complaint": "2026-12-24",
+    "domains": [
+      "quickloan-apply.in"
+    ],
+    "note": "2 complaints · 2 districts"
+  },
+  {
+    "id": "CASE-2026-0131",
+    "shared_key": "45.118.7.203",
+    "key_type": "Resolved IP",
+    "risk_level": "CRITICAL",
+    "complaint_count": 4,
+    "indicator_count": 11,
+    "last_complaint": "2026-12-23",
+    "domains": [
+      "quickloan-apply.in"
+    ],
+    "note": "4 complaints · 3 districts"
+  },
+  {
+    "id": "CASE-2026-0128",
+    "shared_key": "@tn_eb_refund",
+    "key_type": "Telegram",
+    "risk_level": "MEDIUM",
+    "complaint_count": 2,
+    "indicator_count": 5,
+    "last_complaint": "2026-12-23",
+    "domains": [
+      "pmkisan-refund-claim.in"
+    ],
+    "note": "2 complaints · 1 district"
+  },
+  {
+    "id": "CASE-2026-0125",
+    "shared_key": "+91 98400 12345",
+    "key_type": "Phone",
+    "risk_level": "MEDIUM",
+    "complaint_count": 3,
+    "indicator_count": 6,
+    "last_complaint": "2026-12-22",
+    "domains": [
+      "pmkisan-samman-yojna.in"
+    ],
+    "note": "3 complaints · 2 districts"
+  },
+  {
+    "id": "CASE-2026-0119",
+    "shared_key": "ns1.hostbase.co",
+    "key_type": "Nameserver",
+    "risk_level": "LOW",
+    "complaint_count": 2,
+    "indicator_count": 4,
+    "last_complaint": "2026-12-21",
+    "domains": [
+      "pmkisan-samman-yojna.in"
+    ],
+    "note": "2 complaints · 1 district"
+  }
+]

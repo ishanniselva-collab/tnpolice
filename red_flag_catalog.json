@@ -1,0 +1,187 @@
+[
+  {
+    "label": "Domain recently registered",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "Registration information privacy protected",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "Changing infrastructure",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "Hosting or IP linked to malicious infrastructure",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "Shared suspicious infrastructure",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "Look-alike domain",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "Blacklist match",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "Suspicious SSL certificate",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "Frequent DNS or IP changes",
+    "category": "domain",
+    "weight": 8
+  },
+  {
+    "label": "False claims",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Fake government or financial identity",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Unrealistic offers or returns",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Urgent payment demand",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Requests for sensitive information",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Fake support contact",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Fake login or credential page",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Inconsistent branding",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Suspicious redirect",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Newly registered high-risk site",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Matches a previously reported site",
+    "category": "content",
+    "weight": 5
+  },
+  {
+    "label": "Anonymous transfer",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Personal account for a business claim",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Unrelated beneficiary",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Suspicious gateway",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Unauthorised gateway",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Payment page on another domain",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Crypto only",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Gift card",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Suspicious QR",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Multiple payment identifiers",
+    "category": "payment",
+    "weight": 7
+  },
+  {
+    "label": "Previous NCRP complaints",
+    "category": "intel",
+    "weight": 6
+  },
+  {
+    "label": "Internal reports",
+    "category": "intel",
+    "weight": 6
+  },
+  {
+    "label": "Prior takedown action",
+    "category": "intel",
+    "weight": 6
+  },
+  {
+    "label": "Blacklisted association",
+    "category": "intel",
+    "weight": 6
+  },
+  {
+    "label": "Shared malicious infrastructure",
+    "category": "intel",
+    "weight": 6
+  },
+  {
+    "label": "Similar previously classified site",
+    "category": "intel",
+    "weight": 6
+  },
+  {
+    "label": "Repeated payment identifiers",
+    "category": "intel",
+    "weight": 6
+  }
+]

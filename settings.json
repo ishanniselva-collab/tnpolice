@@ -1,0 +1,55 @@
+{
+  "demo_mode": true,
+  "banner": "Decision-support only. AI outputs are recommendations and need human verification.",
+  "weights": {
+    "domain": 8,
+    "content": 5,
+    "payment": 7,
+    "intel": 6
+  },
+  "risk_bands": [
+    {
+      "band": "LOW",
+      "from": 0,
+      "to": 30
+    },
+    {
+      "band": "MEDIUM",
+      "from": 30,
+      "to": 55
+    },
+    {
+      "band": "HIGH",
+      "from": 55,
+      "to": 80
+    },
+    {
+      "band": "CRITICAL",
+      "from": 80,
+      "to": 100
+    }
+  ],
+  "blacklist_sources": [
+    {
+      "source": "Internal NCRP history",
+      "type": "Internal",
+      "last_synced": "2026-12-24 06:00"
+    },
+    {
+      "source": "Cyber Crime Wing blocklist",
+      "type": "Authorised",
+      "last_synced": "2026-12-24 06:00"
+    },
+    {
+      "source": "Local threat feed (demo)",
+      "type": "Authorised",
+      "last_synced": "2026-12-23 18:00"
+    }
+  ],
+  "model": {
+    "name": "llama3.1:8b",
+    "endpoint": "http://localhost:11434",
+    "required": false
+  },
+  "score_denominator": "all_criteria"
+}

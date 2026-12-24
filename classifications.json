@@ -1,0 +1,74 @@
+[
+  {
+    "domain": "tneb-onlinebillpay.in",
+    "category": "Fake government website",
+    "confidence": 0.86,
+    "rank": 1
+  },
+  {
+    "domain": "tneb-onlinebillpay.in",
+    "category": "Fake electricity bill payment",
+    "confidence": 0.72,
+    "rank": 2
+  },
+  {
+    "domain": "tgnov-eb-pay.in",
+    "category": "Fake government website",
+    "confidence": 0.81,
+    "rank": 1
+  },
+  {
+    "domain": "tgnov-eb-pay.in",
+    "category": "Fake electricity bill payment",
+    "confidence": 0.69,
+    "rank": 2
+  },
+  {
+    "domain": "ebbill-tn-online.in",
+    "category": "Fake government website",
+    "confidence": 0.9,
+    "rank": 1
+  },
+  {
+    "domain": "ebbill-tn-online.in",
+    "category": "Credential phishing",
+    "confidence": 0.74,
+    "rank": 2
+  },
+  {
+    "domain": "quickloan-apply.in",
+    "category": "Predatory loan application",
+    "confidence": 0.88,
+    "rank": 1
+  },
+  {
+    "domain": "quickloan-apply.in",
+    "category": "Fake financial service",
+    "confidence": 0.77,
+    "rank": 2
+  },
+  {
+    "domain": "pmkisan-refund-claim.in",
+    "category": "Fake government website",
+    "confidence": 0.79,
+    "rank": 1
+  },
+  {
+    "domain": "pmkisan-refund-claim.in",
+    "category": "Subsidy phishing",
+    "confidence": 0.66,
+    "rank": 2
+  },
+  {
+    "domain": "pmkisan-samman-yojna.in",
+    "category": "Fake government website",
+    "confidence": 0.71,
+    "rank": 1
+  },
+  {
+    "domain": "pmkisan-samman-yojna.in",
+    "category": "Subsidy phishing",
+    "confidence": 0.58,
+    "rank": 2
+  }
+]

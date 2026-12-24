@@ -1,0 +1,1474 @@
+[
+  {
+    "domain": "tneb-onlinebillpay.in",
+    "status": "Previously Reported",
+    "registered_on": "2026-12-11",
+    "resolved_ip": "103.87.42.19",
+    "nameserver": "ns1.hostbase.co",
+    "asn": "AS135721",
+    "hosting": "HostBase Cloud",
+    "certificate": "R3 / Let's Encrypt",
+    "risk": "HIGH",
+    "risk_percentage": 55,
+    "fired_count": 22,
+    "applicable": 37,
+    "pay_modes": [
+      "UPI",
+      "UPI QR",
+      "Bank transfer",
+      "Payment link"
+    ],
+    "flags": [
+      {
+        "label": "Domain recently registered",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Registration information privacy protected",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Changing infrastructure",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Hosting or IP linked to malicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Shared suspicious infrastructure",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Look-alike domain",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Blacklist match",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Suspicious SSL certificate",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Frequent DNS or IP changes",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "False claims",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Fake government or financial identity",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Unrealistic offers or returns",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Urgent payment demand",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Requests for sensitive information",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake support contact",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake login or credential page",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Inconsistent branding",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Suspicious redirect",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Newly registered high-risk site",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Matches a previously reported site",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Anonymous transfer",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Personal account for a business claim",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Unrelated beneficiary",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious gateway",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Unauthorised gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Payment page on another domain",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Crypto only",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Gift card",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious QR",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Multiple payment identifiers",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Previous NCRP complaints",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      },
+      {
+        "label": "Internal reports",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      },
+      {
+        "label": "Prior takedown action",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Blacklisted association",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Shared malicious infrastructure",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Similar previously classified site",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Repeated payment identifiers",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      }
+    ]
+  },
+  {
+    "domain": "tgnov-eb-pay.in",
+    "status": "Previously Reported",
+    "registered_on": "2026-12-09",
+    "resolved_ip": "103.87.42.19",
+    "nameserver": "ns1.hostbase.co",
+    "asn": "AS135721",
+    "hosting": "HostBase Cloud",
+    "certificate": "R3 / Let's Encrypt",
+    "risk": "MEDIUM",
+    "risk_percentage": 32,
+    "fired_count": 12,
+    "applicable": 37,
+    "pay_modes": [
+      "UPI",
+      "UPI QR",
+      "Bank transfer"
+    ],
+    "flags": [
+      {
+        "label": "Domain recently registered",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Registration information privacy protected",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Changing infrastructure",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Hosting or IP linked to malicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Shared suspicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Look-alike domain",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Blacklist match",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Suspicious SSL certificate",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Frequent DNS or IP changes",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "False claims",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Fake government or financial identity",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Unrealistic offers or returns",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Urgent payment demand",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Requests for sensitive information",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake support contact",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake login or credential page",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Inconsistent branding",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Suspicious redirect",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Newly registered high-risk site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Matches a previously reported site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Anonymous transfer",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Personal account for a business claim",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Unrelated beneficiary",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious gateway",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Unauthorised gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Payment page on another domain",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Crypto only",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Gift card",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious QR",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Multiple payment identifiers",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Previous NCRP complaints",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      },
+      {
+        "label": "Internal reports",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Prior takedown action",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Blacklisted association",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Shared malicious infrastructure",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Similar previously classified site",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Repeated payment identifiers",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      }
+    ]
+  },
+  {
+    "domain": "ebbill-tn-online.in",
+    "status": "New",
+    "registered_on": "2026-12-08",
+    "resolved_ip": "103.87.42.19",
+    "nameserver": "ns2.regdns.net",
+    "asn": "AS135721",
+    "hosting": "HostBase Cloud",
+    "certificate": "R10 / Let's Encrypt",
+    "risk": "MEDIUM",
+    "risk_percentage": 54,
+    "fired_count": 20,
+    "applicable": 37,
+    "pay_modes": [
+      "UPI",
+      "UPI QR",
+      "Bank transfer",
+      "Payment link",
+      "Card",
+      "Net banking",
+      "Wallet"
+    ],
+    "flags": [
+      {
+        "label": "Domain recently registered",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Registration information privacy protected",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Changing infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Hosting or IP linked to malicious infrastructure",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Shared suspicious infrastructure",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Look-alike domain",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Blacklist match",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Suspicious SSL certificate",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Frequent DNS or IP changes",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "False claims",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Fake government or financial identity",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Unrealistic offers or returns",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Urgent payment demand",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Requests for sensitive information",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Fake support contact",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake login or credential page",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Inconsistent branding",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Suspicious redirect",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Newly registered high-risk site",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Matches a previously reported site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Anonymous transfer",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Personal account for a business claim",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Unrelated beneficiary",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Unauthorised gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Payment page on another domain",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Crypto only",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Gift card",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious QR",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Multiple payment identifiers",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Previous NCRP complaints",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      },
+      {
+        "label": "Internal reports",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Prior takedown action",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      },
+      {
+        "label": "Blacklisted association",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Shared malicious infrastructure",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      },
+      {
+        "label": "Similar previously classified site",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Repeated payment identifiers",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      }
+    ]
+  },
+  {
+    "domain": "quickloan-apply.in",
+    "status": "Blacklisted",
+    "registered_on": "2026-11-02",
+    "resolved_ip": "45.118.7.203",
+    "nameserver": "ns1.dnspark.net",
+    "asn": "AS45012",
+    "hosting": "Skyline Hosting",
+    "certificate": "E1 / Let's Encrypt",
+    "risk": "MEDIUM",
+    "risk_percentage": 33,
+    "fired_count": 12,
+    "applicable": 37,
+    "pay_modes": [
+      "UPI",
+      "UPI QR",
+      "Bank transfer",
+      "Payment link",
+      "Card",
+      "Net banking"
+    ],
+    "flags": [
+      {
+        "label": "Domain recently registered",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Registration information privacy protected",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Changing infrastructure",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Hosting or IP linked to malicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Shared suspicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Look-alike domain",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Blacklist match",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Suspicious SSL certificate",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Frequent DNS or IP changes",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "False claims",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake government or financial identity",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Unrealistic offers or returns",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Urgent payment demand",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Requests for sensitive information",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Fake support contact",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake login or credential page",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Inconsistent branding",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Suspicious redirect",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Newly registered high-risk site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Matches a previously reported site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Anonymous transfer",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Personal account for a business claim",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Unrelated beneficiary",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Unauthorised gateway",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Payment page on another domain",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Crypto only",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Gift card",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious QR",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Multiple payment identifiers",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Previous NCRP complaints",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Internal reports",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Prior takedown action",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      },
+      {
+        "label": "Blacklisted association",
+        "cat": "intel",
+        "fired": true,
+        "weight": 6
+      },
+      {
+        "label": "Shared malicious infrastructure",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Similar previously classified site",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Repeated payment identifiers",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      }
+    ]
+  },
+  {
+    "domain": "pmkisan-refund-claim.in",
+    "status": "New",
+    "registered_on": "2026-12-18",
+    "resolved_ip": "185.42.9.77",
+    "nameserver": "ns1.hostbase.co",
+    "asn": "AS204188",
+    "hosting": "Orbit Servers",
+    "certificate": "R3 / Let's Encrypt",
+    "risk": "LOW",
+    "risk_percentage": 17,
+    "fired_count": 6,
+    "applicable": 37,
+    "pay_modes": [
+      "UPI",
+      "UPI QR",
+      "Bank transfer",
+      "Payment link",
+      "Card",
+      "Net banking"
+    ],
+    "flags": [
+      {
+        "label": "Domain recently registered",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Registration information privacy protected",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Changing infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Hosting or IP linked to malicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Shared suspicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Look-alike domain",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Blacklist match",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Suspicious SSL certificate",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Frequent DNS or IP changes",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "False claims",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake government or financial identity",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Unrealistic offers or returns",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Urgent payment demand",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Requests for sensitive information",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake support contact",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake login or credential page",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Inconsistent branding",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Suspicious redirect",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Newly registered high-risk site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Matches a previously reported site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Anonymous transfer",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Personal account for a business claim",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Unrelated beneficiary",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Unauthorised gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Payment page on another domain",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Crypto only",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Gift card",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious QR",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Multiple payment identifiers",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Previous NCRP complaints",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Internal reports",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Prior takedown action",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Blacklisted association",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Shared malicious infrastructure",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Similar previously classified site",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Repeated payment identifiers",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      }
+    ]
+  },
+  {
+    "domain": "pmkisan-samman-yojna.in",
+    "status": "Under Monitoring",
+    "registered_on": "2026-12-16",
+    "resolved_ip": "185.42.9.77",
+    "nameserver": "ns1.hostbase.co",
+    "asn": "AS204188",
+    "hosting": "Orbit Servers",
+    "certificate": "R3 / Let's Encrypt",
+    "risk": "LOW",
+    "risk_percentage": 10,
+    "fired_count": 4,
+    "applicable": 37,
+    "pay_modes": [
+      "UPI",
+      "UPI QR",
+      "Bank transfer",
+      "Payment link",
+      "Card",
+      "Net banking"
+    ],
+    "flags": [
+      {
+        "label": "Domain recently registered",
+        "cat": "domain",
+        "fired": true,
+        "weight": 8
+      },
+      {
+        "label": "Registration information privacy protected",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Changing infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Hosting or IP linked to malicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Shared suspicious infrastructure",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Look-alike domain",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Blacklist match",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Suspicious SSL certificate",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "Frequent DNS or IP changes",
+        "cat": "domain",
+        "fired": false,
+        "weight": 8
+      },
+      {
+        "label": "False claims",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake government or financial identity",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Unrealistic offers or returns",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Urgent payment demand",
+        "cat": "content",
+        "fired": true,
+        "weight": 5
+      },
+      {
+        "label": "Requests for sensitive information",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake support contact",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Fake login or credential page",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Inconsistent branding",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Suspicious redirect",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Newly registered high-risk site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Matches a previously reported site",
+        "cat": "content",
+        "fired": false,
+        "weight": 5
+      },
+      {
+        "label": "Anonymous transfer",
+        "cat": "payment",
+        "fired": true,
+        "weight": 7
+      },
+      {
+        "label": "Personal account for a business claim",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Unrelated beneficiary",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Unauthorised gateway",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Payment page on another domain",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Crypto only",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Gift card",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Suspicious QR",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Multiple payment identifiers",
+        "cat": "payment",
+        "fired": false,
+        "weight": 7
+      },
+      {
+        "label": "Previous NCRP complaints",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Internal reports",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Prior takedown action",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Blacklisted association",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Shared malicious infrastructure",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Similar previously classified site",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      },
+      {
+        "label": "Repeated payment identifiers",
+        "cat": "intel",
+        "fired": false,
+        "weight": 6
+      }
+    ]
+  }
+]

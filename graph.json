@@ -1,0 +1,25 @@
+{
+  "redirects": [
+    {
+      "from": "ebbill-tn-online.in",
+      "to": "tneb-onlinebillpay.in",
+      "note": "payment page redirects into the same checkout template"
+    }
+  ],
+  "cluster": {
+    "id": "C-07",
+    "domains": [
+      "tneb-onlinebillpay.in",
+      "tgnov-eb-pay.in",
+      "ebbill-tn-online.in"
+    ],
+    "ip": "103.87.42.19",
+    "nameserver": "ns1.hostbase.co",
+    "payment_identifiers": [
+      "vidyasri.pay@okhdfcbank",
+      "tnebpay@ybl"
+    ],
+    "case_id": "CASE-2026-0142"
+  },
+  "complaint_nodes": 9
+}

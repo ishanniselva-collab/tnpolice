@@ -1,0 +1,402 @@
+[
+  {
+    "id": "NCRP/2026/2412/88000",
+    "received_date": "2026-12-10",
+    "district": "Chennai",
+    "category": "Online financial fraud",
+    "crime_info": "Paid Rs 48,000 to UPI ID vidyasri.pay@okhdfcbank after a bill update message sent the link tneb-onlinebillpay.in. No receipt, number switched off.",
+    "suspect": "Mobile +91 98400 12300 / account holder not verified",
+    "status": "Previously Reported",
+    "domain": "tneb-onlinebillpay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88017",
+    "received_date": "2026-12-11",
+    "district": "Coimbatore",
+    "category": "Fake website",
+    "crime_info": "Site asked for Rs 12,500 to the same UPI QR for a subsidy claim; no receipt issued, number switched off",
+    "suspect": "Mobile +91 98400 12301 / account holder not verified",
+    "status": "New",
+    "domain": "tgnov-eb-pay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88034",
+    "received_date": "2026-12-12",
+    "district": "Madurai",
+    "category": "UPI fraud",
+    "crime_info": "Same UPI ID shown on tgnov-eb-pay.in; complainant sent a screenshot of the payment page",
+    "suspect": "Mobile +91 98400 12302 / account holder not verified",
+    "status": "New",
+    "domain": "ebbill-tn-online.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88051",
+    "received_date": "2026-12-13",
+    "district": "Tiruchirappalli",
+    "category": "Social media impersonation",
+    "crime_info": "Clicked a link on WhatsApp from an unknown number, entered card details on ebbill-tn-online.in, Rs 22,400 debited in three transactions",
+    "suspect": "Mobile +91 98400 12303 / account holder not verified",
+    "status": "New",
+    "domain": "quickloan-apply.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88068",
+    "received_date": "2026-12-14",
+    "district": "Salem",
+    "category": "Fake job offer",
+    "crime_info": "Loan app quickloan-apply.in took documents and then demanded Rs 9,000 as processing fee to the UPI ID given on the page",
+    "suspect": "Mobile +91 98400 12304 / account holder not verified",
+    "status": "New",
+    "domain": "pmkisan-refund-claim.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88085",
+    "received_date": "2026-12-15",
+    "district": "Tirunelveli",
+    "category": "Loan app fraud",
+    "crime_info": "Received a message saying PM Kisan refund is pending, link took me to pmkisan-refund-claim.in and asked for Aadhaar and bank details",
+    "suspect": "Mobile +91 98400 12305 / account holder not verified",
+    "status": "Previously Reported",
+    "domain": "pmkisan-samman-yojna.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88102",
+    "received_date": "2026-12-16",
+    "district": "Erode",
+    "category": "Online financial fraud",
+    "crime_info": "Instagram page posing as electricity board customer care, gave a Telegram channel for support, then asked for a QR payment of Rs 6,800",
+    "suspect": "Mobile +91 98400 12306 / account holder not verified",
+    "status": "New",
+    "domain": "tneb-onlinebillpay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88119",
+    "received_date": "2026-12-17",
+    "district": "Vellore",
+    "category": "Fake website",
+    "crime_info": "Fake job offer on Telegram, asked to pay a registration fee to tnebpay@ybl for a data entry job",
+    "suspect": "Mobile +91 98400 12307 / account holder not verified",
+    "status": "Blacklisted",
+    "domain": "tgnov-eb-pay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88136",
+    "received_date": "2026-12-18",
+    "district": "Chennai",
+    "category": "UPI fraud",
+    "crime_info": "Domain tneb-onlinebillpay.in opened a login box that looked exactly like the TNEB portal",
+    "suspect": "Mobile +91 98400 12308 / account holder not verified",
+    "status": "New",
+    "domain": "ebbill-tn-online.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88153",
+    "received_date": "2026-12-19",
+    "district": "Coimbatore",
+    "category": "Social media impersonation",
+    "crime_info": "Was told my connection would be cut in 24 hours, paid Rs 3,200 on the link sent by SMS",
+    "suspect": "Mobile +91 98400 12309 / account holder not verified",
+    "status": "New",
+    "domain": "quickloan-apply.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88170",
+    "received_date": "2026-12-20",
+    "district": "Madurai",
+    "category": "Fake job offer",
+    "crime_info": "Complainant states the site showed a countdown timer and demanded immediate payment",
+    "suspect": "Mobile +91 98400 12310 / account holder not verified",
+    "status": "Previously Reported",
+    "domain": "pmkisan-refund-claim.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88187",
+    "received_date": "2026-12-21",
+    "district": "Tiruchirappalli",
+    "category": "Loan app fraud",
+    "crime_info": "Bank statement shows three transfers to the same UPI ID within four minutes of each other",
+    "suspect": "Mobile +91 98400 12311 / account holder not verified",
+    "status": "New",
+    "domain": "pmkisan-samman-yojna.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88204",
+    "received_date": "2026-12-22",
+    "district": "Salem",
+    "category": "Online financial fraud",
+    "crime_info": "Paid Rs 48,000 to UPI ID vidyasri.pay@okhdfcbank after a bill update message sent the link tneb-onlinebillpay.in. No receipt, number switched off. (complaint 13)",
+    "suspect": "Mobile +91 98400 12312 / account holder not verified",
+    "status": "New",
+    "domain": "tneb-onlinebillpay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88221",
+    "received_date": "2026-12-23",
+    "district": "Tirunelveli",
+    "category": "Fake website",
+    "crime_info": "Site asked for Rs 12,500 to the same UPI QR for a subsidy claim; no receipt issued, number switched off (complaint 14)",
+    "suspect": "Mobile +91 98400 12313 / account holder not verified",
+    "status": "New",
+    "domain": "tgnov-eb-pay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88238",
+    "received_date": "2026-12-24",
+    "district": "Erode",
+    "category": "UPI fraud",
+    "crime_info": "Same UPI ID shown on tgnov-eb-pay.in; complainant sent a screenshot of the payment page (complaint 15)",
+    "suspect": "Mobile +91 98400 12314 / account holder not verified",
+    "status": "Blacklisted",
+    "domain": "ebbill-tn-online.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88255",
+    "received_date": "2026-12-10",
+    "district": "Vellore",
+    "category": "Social media impersonation",
+    "crime_info": "Clicked a link on WhatsApp from an unknown number, entered card details on ebbill-tn-online.in, Rs 22,400 debited in three transactions (complaint 16)",
+    "suspect": "Mobile +91 98400 12315 / account holder not verified",
+    "status": "Previously Reported",
+    "domain": "quickloan-apply.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88272",
+    "received_date": "2026-12-11",
+    "district": "Chennai",
+    "category": "Fake job offer",
+    "crime_info": "Loan app quickloan-apply.in took documents and then demanded Rs 9,000 as processing fee to the UPI ID given on the page (complaint 17)",
+    "suspect": "Mobile +91 98400 12316 / account holder not verified",
+    "status": "New",
+    "domain": "pmkisan-refund-claim.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88289",
+    "received_date": "2026-12-12",
+    "district": "Coimbatore",
+    "category": "Loan app fraud",
+    "crime_info": "Received a message saying PM Kisan refund is pending, link took me to pmkisan-refund-claim.in and asked for Aadhaar and bank details (complaint 18)",
+    "suspect": "Mobile +91 98400 12317 / account holder not verified",
+    "status": "New",
+    "domain": "pmkisan-samman-yojna.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88306",
+    "received_date": "2026-12-13",
+    "district": "Madurai",
+    "category": "Online financial fraud",
+    "crime_info": "Instagram page posing as electricity board customer care, gave a Telegram channel for support, then asked for a QR payment of Rs 6,800 (complaint 19)",
+    "suspect": "Mobile +91 98400 12318 / account holder not verified",
+    "status": "New",
+    "domain": "tneb-onlinebillpay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88323",
+    "received_date": "2026-12-14",
+    "district": "Tiruchirappalli",
+    "category": "Fake website",
+    "crime_info": "Fake job offer on Telegram, asked to pay a registration fee to tnebpay@ybl for a data entry job (complaint 20)",
+    "suspect": "Mobile +91 98400 12319 / account holder not verified",
+    "status": "New",
+    "domain": "tgnov-eb-pay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88340",
+    "received_date": "2026-12-15",
+    "district": "Salem",
+    "category": "UPI fraud",
+    "crime_info": "Domain tneb-onlinebillpay.in opened a login box that looked exactly like the TNEB portal (complaint 21)",
+    "suspect": "Mobile +91 98400 12320 / account holder not verified",
+    "status": "Previously Reported",
+    "domain": "ebbill-tn-online.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88357",
+    "received_date": "2026-12-16",
+    "district": "Tirunelveli",
+    "category": "Social media impersonation",
+    "crime_info": "Was told my connection would be cut in 24 hours, paid Rs 3,200 on the link sent by SMS (complaint 22)",
+    "suspect": "Mobile +91 98400 12321 / account holder not verified",
+    "status": "Blacklisted",
+    "domain": "quickloan-apply.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88374",
+    "received_date": "2026-12-17",
+    "district": "Erode",
+    "category": "Fake job offer",
+    "crime_info": "Complainant states the site showed a countdown timer and demanded immediate payment (complaint 23)",
+    "suspect": "Mobile +91 98400 12322 / account holder not verified",
+    "status": "New",
+    "domain": "pmkisan-refund-claim.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88391",
+    "received_date": "2026-12-18",
+    "district": "Vellore",
+    "category": "Loan app fraud",
+    "crime_info": "Bank statement shows three transfers to the same UPI ID within four minutes of each other (complaint 24)",
+    "suspect": "Mobile +91 98400 12323 / account holder not verified",
+    "status": "New",
+    "domain": "pmkisan-samman-yojna.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88408",
+    "received_date": "2026-12-19",
+    "district": "Chennai",
+    "category": "Online financial fraud",
+    "crime_info": "Paid Rs 48,000 to UPI ID vidyasri.pay@okhdfcbank after a bill update message sent the link tneb-onlinebillpay.in. No receipt, number switched off. (complaint 25)",
+    "suspect": "Mobile +91 98400 12324 / account holder not verified",
+    "status": "New",
+    "domain": "tneb-onlinebillpay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88425",
+    "received_date": "2026-12-20",
+    "district": "Coimbatore",
+    "category": "Fake website",
+    "crime_info": "Site asked for Rs 12,500 to the same UPI QR for a subsidy claim; no receipt issued, number switched off (complaint 26)",
+    "suspect": "Mobile +91 98400 12325 / account holder not verified",
+    "status": "Previously Reported",
+    "domain": "tgnov-eb-pay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88442",
+    "received_date": "2026-12-21",
+    "district": "Madurai",
+    "category": "UPI fraud",
+    "crime_info": "Same UPI ID shown on tgnov-eb-pay.in; complainant sent a screenshot of the payment page (complaint 27)",
+    "suspect": "Mobile +91 98400 12326 / account holder not verified",
+    "status": "New",
+    "domain": "ebbill-tn-online.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88459",
+    "received_date": "2026-12-22",
+    "district": "Tiruchirappalli",
+    "category": "Social media impersonation",
+    "crime_info": "Clicked a link on WhatsApp from an unknown number, entered card details on ebbill-tn-online.in, Rs 22,400 debited in three transactions (complaint 28)",
+    "suspect": "Mobile +91 98400 12327 / account holder not verified",
+    "status": "New",
+    "domain": "quickloan-apply.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88476",
+    "received_date": "2026-12-23",
+    "district": "Salem",
+    "category": "Fake job offer",
+    "crime_info": "Loan app quickloan-apply.in took documents and then demanded Rs 9,000 as processing fee to the UPI ID given on the page (complaint 29)",
+    "suspect": "Mobile +91 98400 12328 / account holder not verified",
+    "status": "Blacklisted",
+    "domain": "pmkisan-refund-claim.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88493",
+    "received_date": "2026-12-24",
+    "district": "Tirunelveli",
+    "category": "Loan app fraud",
+    "crime_info": "Received a message saying PM Kisan refund is pending, link took me to pmkisan-refund-claim.in and asked for Aadhaar and bank details (complaint 30)",
+    "suspect": "Mobile +91 98400 12329 / account holder not verified",
+    "status": "New",
+    "domain": "pmkisan-samman-yojna.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88510",
+    "received_date": "2026-12-10",
+    "district": "Erode",
+    "category": "Online financial fraud",
+    "crime_info": "Instagram page posing as electricity board customer care, gave a Telegram channel for support, then asked for a QR payment of Rs 6,800 (complaint 31)",
+    "suspect": "Mobile +91 98400 12330 / account holder not verified",
+    "status": "Previously Reported",
+    "domain": "tneb-onlinebillpay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88527",
+    "received_date": "2026-12-11",
+    "district": "Vellore",
+    "category": "Fake website",
+    "crime_info": "Fake job offer on Telegram, asked to pay a registration fee to tnebpay@ybl for a data entry job (complaint 32)",
+    "suspect": "Mobile +91 98400 12331 / account holder not verified",
+    "status": "New",
+    "domain": "tgnov-eb-pay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88544",
+    "received_date": "2026-12-12",
+    "district": "Chennai",
+    "category": "UPI fraud",
+    "crime_info": "Domain tneb-onlinebillpay.in opened a login box that looked exactly like the TNEB portal (complaint 33)",
+    "suspect": "Mobile +91 98400 12332 / account holder not verified",
+    "status": "New",
+    "domain": "ebbill-tn-online.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88561",
+    "received_date": "2026-12-13",
+    "district": "Coimbatore",
+    "category": "Social media impersonation",
+    "crime_info": "Was told my connection would be cut in 24 hours, paid Rs 3,200 on the link sent by SMS (complaint 34)",
+    "suspect": "Mobile +91 98400 12333 / account holder not verified",
+    "status": "New",
+    "domain": "quickloan-apply.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88578",
+    "received_date": "2026-12-14",
+    "district": "Madurai",
+    "category": "Fake job offer",
+    "crime_info": "Complainant states the site showed a countdown timer and demanded immediate payment (complaint 35)",
+    "suspect": "Mobile +91 98400 12334 / account holder not verified",
+    "status": "New",
+    "domain": "pmkisan-refund-claim.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88595",
+    "received_date": "2026-12-15",
+    "district": "Tiruchirappalli",
+    "category": "Loan app fraud",
+    "crime_info": "Bank statement shows three transfers to the same UPI ID within four minutes of each other (complaint 36)",
+    "suspect": "Mobile +91 98400 12335 / account holder not verified",
+    "status": "Previously Reported",
+    "domain": "pmkisan-samman-yojna.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88612",
+    "received_date": "2026-12-16",
+    "district": "Salem",
+    "category": "Online financial fraud",
+    "crime_info": "Paid Rs 48,000 to UPI ID vidyasri.pay@okhdfcbank after a bill update message sent the link tneb-onlinebillpay.in. No receipt, number switched off. (complaint 37)",
+    "suspect": "Mobile +91 98400 12336 / account holder not verified",
+    "status": "New",
+    "domain": "tneb-onlinebillpay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88629",
+    "received_date": "2026-12-17",
+    "district": "Tirunelveli",
+    "category": "Fake website",
+    "crime_info": "Site asked for Rs 12,500 to the same UPI QR for a subsidy claim; no receipt issued, number switched off (complaint 38)",
+    "suspect": "Mobile +91 98400 12337 / account holder not verified",
+    "status": "New",
+    "domain": "tgnov-eb-pay.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88646",
+    "received_date": "2026-12-18",
+    "district": "Erode",
+    "category": "UPI fraud",
+    "crime_info": "Same UPI ID shown on tgnov-eb-pay.in; complainant sent a screenshot of the payment page (complaint 39)",
+    "suspect": "Mobile +91 98400 12338 / account holder not verified",
+    "status": "New",
+    "domain": "ebbill-tn-online.in"
+  },
+  {
+    "id": "NCRP/2026/2412/88663",
+    "received_date": "2026-12-19",
+    "district": "Vellore",
+    "category": "Social media impersonation",
+    "crime_info": "Clicked a link on WhatsApp from an unknown number, entered card details on ebbill-tn-online.in, Rs 22,400 debited in three transactions (complaint 40)",
+    "suspect": "Mobile +91 98400 12339 / account holder not verified",
+    "status": "New",
+    "domain": "quickloan-apply.in"
+  }
+]

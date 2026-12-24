@@ -1,0 +1,23 @@
+[
+  {
+    "domain": "tneb-onlinebillpay.in",
+    "source": "Cyber Crime Wing blocklist",
+    "listed_on": "2026-12-20",
+    "reason": "Impersonating a utility payment portal and collecting to a personal UPI ID",
+    "reference": "CCW/2026/1187"
+  },
+  {
+    "domain": "quickloan-apply.in",
+    "source": "Local threat feed (demo)",
+    "listed_on": "2026-11-20",
+    "reason": "Predatory loan application, processing fee collected before disbursal",
+    "reference": "LTF/2026/0442"
+  },
+  {
+    "domain": "quickloan-apply.in",
+    "source": "Internal NCRP history",
+    "listed_on": "2026-11-18",
+    "reason": "Three NCRP complaints of processing-fee fraud",
+    "reference": "NCRP/2026/2210"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "domain": "tneb-onlinebillpay.in",
+    "action": "accept",
+    "final_category": "Fake government website",
+    "verifier": "R. Priya",
+    "verified_at": "2026-12-24T18:51:00+05:30",
+    "note": "Page capture and payment page reviewed."
+  },
+  {
+    "domain": "tgnov-eb-pay.in",
+    "action": "accept",
+    "final_category": "Fake government website",
+    "verifier": "R. Priya",
+    "verified_at": "2026-12-23T11:20:00+05:30",
+    "note": "Same checkout template as CASE-2026-0142."
+  },
+  {
+    "domain": "quickloan-apply.in",
+    "action": "accept",
+    "final_category": "Predatory loan application",
+    "verifier": "R. Priya",
+    "verified_at": "2026-12-22T16:05:00+05:30",
+    "note": "Blacklist match and fee demand confirmed."
+  }
+]

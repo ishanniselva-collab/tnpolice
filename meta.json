@@ -1,0 +1,20 @@
+{
+  "districts": [
+    "Chennai",
+    "Coimbatore",
+    "Madurai",
+    "Tiruchirappalli",
+    "Salem",
+    "Tirunelveli",
+    "Erode",
+    "Vellore"
+  ],
+  "categories": [
+    "Online financial fraud",
+    "Fake website",
+    "UPI fraud",
+    "Social media impersonation",
+    "Fake job offer",
+    "Loan app fraud"
+  ]
+}

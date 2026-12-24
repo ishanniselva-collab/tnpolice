@@ -1,0 +1,73 @@
+[
+  {
+    "domain": "tneb-onlinebillpay.in",
+    "template": "Section 79(3)(b)",
+    "category": "Fake government website",
+    "status": "ready",
+    "body": "Draft notice under Section 79(3)(b), Information Technology Act\n\nTo the Designated Officer, tneb-onlinebillpay.in.\n\nThis office has verified that the URL https://tneb-onlinebillpay.in/pay/step2 is being used to impersonate a government utility payment portal and to collect payments to a personal UPI identifier. A capture of the page, its final URL, the access timestamp and the SHA-256 of the stored evidence accompany this notice.\n\nYou are requested to disable access to the said URL. Category: fake government website. Verified by the investigating officer on 24 December 2026.",
+    "evidence_refs": [
+      "evidence/tneb-onlinebillpay.in/2026-12-24T1842.png",
+      "evidence/tneb-onlinebillpay.in/page.html",
+      "evidence/tneb-onlinebillpay.in/page.txt",
+      "evidence/tneb-onlinebillpay.in/headers.json"
+    ],
+    "created_at": "2026-12-24T18:53:00+05:30",
+    "generated_by": "R. Priya"
+  },
+  {
+    "domain": "tgnov-eb-pay.in",
+    "template": "Section 79(3)(b)",
+    "category": "Fake government website",
+    "status": "ready",
+    "body": "Draft notice under Section 79(3)(b), Information Technology Act\n\nTo the Designated Officer, tgnov-eb-pay.in.\n\nThis office has verified that the URL https://tgnov-eb-pay.in/pay/step2 is being used to impersonate a government utility payment portal and to collect payments to a personal UPI identifier. A capture of the page, its final URL, the access timestamp and the SHA-256 of the stored evidence accompany this notice.\n\nYou are requested to disable access to the said URL. Category: fake government website. Verified by the investigating officer on 23 December 2026.",
+    "evidence_refs": [
+      "evidence/tgnov-eb-pay.in/2026-12-23T1118.png",
+      "evidence/tgnov-eb-pay.in/page.html"
+    ],
+    "created_at": "2026-12-23T11:24:00+05:30",
+    "generated_by": "R. Priya"
+  },
+  {
+    "domain": "quickloan-apply.in",
+    "template": "Section 79(3)(b)",
+    "category": "Predatory loan application",
+    "status": "ready",
+    "body": "Draft notice under Section 79(3)(b), Information Technology Act\n\nTo the Designated Officer, quickloan-apply.in.\n\nThis office has verified that the URL https://quickloan-apply.in/pay/step2 is being used to impersonate a government utility payment portal and to collect payments to a personal UPI identifier. A capture of the page, its final URL, the access timestamp and the SHA-256 of the stored evidence accompany this notice.\n\nYou are requested to disable access to the said URL. Category: predatory loan application. Verified by the investigating officer on 22 December 2026.",
+    "evidence_refs": [
+      "evidence/quickloan-apply.in/2026-12-22T1602.png",
+      "evidence/quickloan-apply.in/page.html"
+    ],
+    "created_at": "2026-12-22T16:10:00+05:30",
+    "generated_by": "R. Priya"
+  },
+  {
+    "domain": "ebbill-tn-online.in",
+    "template": "Section 79(3)(b)",
+    "category": null,
+    "status": "blocked",
+    "body": null,
+    "evidence_refs": [],
+    "created_at": "2026-12-24T18:00:00+05:30",
+    "generated_by": null
+  },
+  {
+    "domain": "pmkisan-refund-claim.in",
+    "template": "Section 79(3)(b)",
+    "category": null,
+    "status": "blocked",
+    "body": null,
+    "evidence_refs": [],
+    "created_at": "2026-12-24T18:00:00+05:30",
+    "generated_by": null
+  },
+  {
+    "domain": "pmkisan-samman-yojna.in",
+    "template": "Section 79(3)(b)",
+    "category": null,
+    "status": "blocked",
+    "body": null,
+    "evidence_refs": [],
+    "created_at": "2026-12-24T18:00:00+05:30",
+    "generated_by": null
+  }
+]
